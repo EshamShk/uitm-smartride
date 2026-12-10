@@ -1,0 +1,16 @@
+{
+  "name": "UiTM SmartRide",
+  "short_name": "SmartRide",
+  "description": "Student Ride-Hailing Application for UiTM Shah Alam",
+  "start_url": "/uitm-smartride/",
+  "display": "standalone",
+  "background_color": "#3B0764",
+  "theme_color": "#3B0764",
+  "icons": [
+    {
+      "src": "https://placehold.co/512x512/3B0764/FACC15.png?text=UiTM",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
