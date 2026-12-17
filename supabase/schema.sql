@@ -66,4 +66,11 @@ create policy own_plan_create on public.journey_plans for insert to authenticate
 create policy own_plan_remove on public.journey_plans for delete to authenticated
   using (owner_id = (select auth.uid()) and (select private.is_confirmed_student()));
 
+-- V2.2: only the plan details can be edited by its confirmed owner.
+grant update (pickup,destination,ride_type,passengers,estimate,departure)
+  on public.journey_plans to authenticated;
+create policy own_plan_update on public.journey_plans for update to authenticated
+  using (owner_id = (select auth.uid()) and (select private.is_confirmed_student()))
+  with check (owner_id = (select auth.uid()) and (select private.is_confirmed_student()));
+
 commit;

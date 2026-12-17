@@ -1,8 +1,15 @@
-# UiTM SmartRide V2.0 — Supabase campus journey-planning pilot
+# UiTM SmartRide V2.2 — Supabase campus journey-planning pilot
 
 Mobile-friendly React/Vite campus journey planner with Supabase Auth and PostgreSQL. The earlier prototype remains on main. This branch replaces hardcoded accounts with email/password authentication, email confirmation, private student profiles, password reset, and personal journey plans. Without backend configuration the public planner still runs.
 
 **Not a live ride-booking service.** Fares and route coordinates are illustrative, not navigation or quotes. Saving a plan does not dispatch any vehicle or reserve or pay for a ride. A self-reported matric number and verified email are not proof of current university enrollment. Obtain university authorization and confirm the approved email domain before any student pilot.
+
+## Upgrade an existing V2.1 project
+
+- Back up/copy your local `.env.local` file privately. Download the V2.2 branch into a separate directory and copy the file next to the new package.json. Do not share or commit it. Install dependencies and run Vite with the same Supabase project.
+- In the existing project's SQL Editor, run **only** `supabase/migrations/002_edit_plans.sql`. Do not rerun schema.sql on an existing database. This additive migration grants UPDATE on plan details only, adds a confirmed owner-only policy, and preserves existing profiles and plans. It may be rerun safely. Retest two accounts and unauthorized edits before release.
+- Search and choose campus presets by name or detail, select schematic map pins, star favourites (stored only on the browser), switch EN/BM, edit or remove personal plans, view personal plan counts and filters. Profile identifiers are masked by default. The app remains a planner; map pins are not real navigation.
+- No admin-wide dashboard is included: a secure administrator authorization model and approved reporting requirements are needed first.
 
 ## Run
 
