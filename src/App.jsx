@@ -563,31 +563,17 @@ export default function App() {
   // ============================================================================
   // RENDER: MOBILE DEVICE FRAME WRAPPER
   // ============================================================================
-  return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-2 sm:p-4 font-sans text-slate-900">
-      {/* Mobile Phone Shell */}
-      <div className="w-full max-w-[410px] h-[820px] max-h-[94vh] bg-white rounded-[38px] shadow-2xl border-[7px] border-slate-800 overflow-hidden flex flex-col relative">
-        {/* Top Mobile Status Bar */}
-        <div className="bg-[#3B0764] text-white px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-semibold shrink-0">
-          <span>9:41 AM</span>
-          <div className="w-20 h-4 bg-black rounded-full" />
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-yellow-300">5G</span>
-            <div className="w-5 h-2.5 border border-white/80 rounded-xs p-0.5">
-              <div className="w-full h-full bg-[#FACC15] rounded-2xs" />
-            </div>
-          </div>
+return (
+    <div className="h-dvh w-full bg-[#3B0764] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] font-sans text-slate-900 overflow-hidden flex flex-col relative">
+      {/* Safety Toast Banner */}
+      {safetyToast && (
+        <div className="absolute top-3 left-4 right-4 z-50 bg-red-600 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-xl flex items-center justify-between">
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            {safetyToast}
+          </span>
         </div>
-
-        {/* Safety Toast Banner */}
-        {safetyToast && (
-          <div className="absolute top-12 left-4 right-4 z-50 bg-red-600 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-xl flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              {safetyToast}
-            </span>
-          </div>
-        )}
+      )}
 
         {/* ====================================================================
             1. WELCOME & ROLE SELECTION PORTAL
@@ -1900,7 +1886,6 @@ export default function App() {
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 }
