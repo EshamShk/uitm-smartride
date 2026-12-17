@@ -1,10 +1,10 @@
-# UiTM SmartRide V2.0 — campus journey-planning pilot
+# UiTM SmartRide V2.0 — Supabase campus journey-planning pilot
 
-A mobile-friendly React/Vite campus mobility interface. The earlier prototype remains on main. This branch replaces the hardcoded demo accounts with Firebase-ready email/password authentication, email verification, private student profiles, and personal saved journey plans. The public planner works without Firebase configuration.
+Mobile-friendly React/Vite campus journey planner with Supabase Auth and PostgreSQL. The earlier prototype remains on main. This branch replaces hardcoded accounts with email/password authentication, email confirmation, private student profiles, password reset, and personal journey plans. Without backend configuration the public planner still runs.
 
-**Not a live ride-booking service.** Fare estimates and map coordinates are illustrative, not actual quotes or navigation. Saving a plan does not dispatch a driver, match riders, charge money or reserve a ride. The previous simulated driver dashboard, fake ride history and demo login are not exposed in this pilot. University student status is not verified by a self-reported matric number. Verify the approved email domain with UiTM before enabling accounts.
+**Not a live ride-booking service.** Fares and route coordinates are illustrative, not navigation or quotes. Saving a plan does not dispatch any vehicle or reserve or pay for a ride. A self-reported matric number and verified email are not proof of current university enrollment. Obtain university authorization and confirm the approved email domain before any student pilot.
 
-## Run locally
+## Run
 
 ```sh
 npm ci
@@ -13,22 +13,23 @@ npm test
 npm run build
 ```
 
-## Connect your own Firebase project
+On PowerShell if npm.ps1 is blocked, use npm.cmd instead.
 
-1. Create a project and register a Web app in the Firebase console. Obtain its public web configuration (API key, auth domain, project ID, app ID). Do not use a university portal password, service-account key, or admin credential.
-2. Under Authentication, enable Email/Password and configure authorized domains and verification/reset email templates. Enable email enumeration protection and an appropriate password policy.
-3. Create a Firestore database in production mode. Confirm the approved student email domain with the university; the app does not implement university SSO or student directory verification.
-4. Copy `.env.example` to `.env.local` and set the five values. The domain value must not include an @.
-5. Update the placeholder in `firestore.rules` to the approved full email domain, escaping dots with `[.]` in the regex. The placeholder intentionally denies ordinary accounts until configured. Confirm the same domain in both the rules and frontend.
-6. Deploy the rules through the Firebase console or Firebase CLI from the project directory. Never deploy open/test-mode rules.
-7. Restart the dev server. Register using an account you control; verify the email, complete the profile and save a journey. Test a second account cannot read the first account's profile/plans. Test unverified email and non-approved domain denial, invalid documents, and deletion. Run a Firebase Emulator rules test before a public release.
+## Connect Supabase (new database)
 
-Firebase docs: https://firebase.google.com/docs/web/setup ; https://firebase.google.com/docs/auth/web/password-auth ; https://firebase.google.com/docs/firestore/security/rules-conditions
+1. Create an educational/test project in the Supabase Dashboard, using an authorized account. No paid upgrade is necessary for the development pilot.
+2. In the Connect dialog or Project Settings → API Keys, get your Project URL and **publishable key** (sb_publishable_...). Never place the secret key, service-role key, database password or personal access token in Vite or Git.
+3. Make a new file `.env.local` beside package.json by copying `.env.example`. Add the project URL, publishable key, and confirmed approved student email domain (without @). The placeholder is intentionally empty. Restart Vite after editing.
+4. Open Authentication → Providers / Sign In, enable email/password and **Confirm email**, and review password policy (at least eight characters). Keep real account data out until security checks pass. The default email sender is restricted/rate-limited; configure an authorized SMTP sender for actual student testing as needed.
+5. Open Authentication → URL Configuration. Set the Site URL and add the exact local redirect URL `http://localhost:5173/uitm-smartride/`. Use the actual port if different. For an approved production deployment, add its precise HTTPS URL too. The SDK uses PKCE, so open confirmation/recovery links in the same browser used to request them. Use a regular browser for authentication, not the VS Code embedded preview.
+6. Open SQL Editor, click New query and copy the contents of `supabase/schema.sql`. Change the literal `replace-with-approved-domain.invalid` to the same confirmed student domain as the env variable, then run the SQL once in a **new project**. If using an existing project, review migrations first; do not rerun blindly.
+7. Verify the new profiles and journey_plans tables have row-level security enabled; the SQL denies anonymous access and limits authenticated records to the owner with an email-confirmed approved-domain account. Never disable RLS to troubleshoot. Profile changes and account deletion require additional approved workflows.
+8. Launch the app and test sign-up, email confirmation, password reset, sign-out, profile creation, saving/removing plans and reloading from another device. Test two separate accounts and an unconfirmed or non-approved-domain account to verify access is denied. Use authorized test accounts and invented matric identifiers during development, not real student records.
 
-The app uses Firebase SDK-managed auth sessions and tokens. No passwords are stored in Firestore or the repository. Profiles and saved plans are private by UID and verified email domain. Shared fares are estimates divided by the chosen number of travellers; no payment processor exists. No Admin SDK or server secret is used in the frontend.
+Supabase docs: https://supabase.com/docs/guides/getting-started/quickstarts/reactjs ; https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail
+
+The Supabase SDK manages access/refresh tokens; no passwords are kept in application database tables. The public browser key is not privileged; RLS is the security boundary. Account enrollment verification, privacy notice, retention/erasure workflow, restricted email delivery, rule auditing and transport approvals remain launch prerequisites. The client fare estimate is not trusted for operational billing, which is not implemented.
 
 ## Before publishing
 
-This is a development pilot, not a university-approved service. Complete privacy and data retention/erasure arrangements (self-service account deletion is not yet implemented), support contacts, Firebase App Check/abuse monitoring where appropriate, device testing, a rules audit, and university/transport approvals. Real ride matching, approved-driver workflows, real GPS routing, live notifications, payment and any operational transport backend remain future work. Retain the previous branch for academic demonstrations rather than mixing demo data into real accounts.
-
-Build with `npm run build`; the existing GitHub Pages script is available, but do not deploy the live account-enabled app until the above checks and approvals are complete. Configure the public environment variables in the deployment build, not as committed secrets.
+Real ride matching, eligible/approved drivers, GPS routing, live notifications, payments and operational backend remain future work. Complete privacy and compliance reviews, security tests, abuse monitoring, support contacts and device testing first. Do not expose demo data or misrepresent saved plans as bookings. Keep the existing GitHub Pages deployment on main until reviewed and authorized. Build variables must be supplied at build time; never commit secret credentials.
