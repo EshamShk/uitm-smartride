@@ -1,15 +1,36 @@
-# UiTM SmartRide V2.2 — Supabase campus journey-planning pilot
+# UiTM SmartRide V2.3 — Supabase campus journey-planning pilot
 
 Mobile-friendly React/Vite campus journey planner with Supabase Auth and PostgreSQL. The earlier prototype remains on main. This branch replaces hardcoded accounts with email/password authentication, email confirmation, private student profiles, password reset, and personal journey plans. Without backend configuration the public planner still runs.
 
-**Not a live ride-booking service.** Fares and route coordinates are illustrative, not navigation or quotes. Saving a plan does not dispatch any vehicle or reserve or pay for a ride. A self-reported matric number and verified email are not proof of current university enrollment. Obtain university authorization and confirm the approved email domain before any student pilot.
+**Not a live ride-booking service.** Campus presets remain illustrative. Road mode uses provider road distance and estimated duration when configured; neither mode is live navigation or a transport quote. Saving a plan does not dispatch any vehicle or reserve or pay for a ride. A self-reported matric number and verified email are not proof of current university enrollment. Obtain university authorization and confirm the approved email domain before any student pilot.
 
-## Upgrade an existing V2.1 project
+## Upgrade an existing V2.1 or V2.2 project
 
-- Back up/copy your local `.env.local` file privately. Download the V2.2 branch into a separate directory and copy the file next to the new package.json. Do not share or commit it. Install dependencies and run Vite with the same Supabase project.
-- In the existing project's SQL Editor, run **only** `supabase/migrations/002_edit_plans.sql`. Do not rerun schema.sql on an existing database. This additive migration grants UPDATE on plan details only, adds a confirmed owner-only policy, and preserves existing profiles and plans. It may be rerun safely. Retest two accounts and unauthorized edits before release.
-- Search and choose campus presets by name or detail, select schematic map pins, star favourites (stored only on the browser), switch EN/BM, edit or remove personal plans, view personal plan counts and filters. Profile identifiers are masked by default. The app remains a planner; map pins are not real navigation.
-- No admin-wide dashboard is included: a secure administrator authorization model and approved reporting requirements are needed first.
+1. Download V2.3 into a separate directory. Privately copy your existing `.env.local` next to the new package.json (never commit it). Run `npm ci` and `npm run dev` (Windows PowerShell: `npm.cmd ci`, `npm.cmd run dev`).
+2. In the existing Supabase project's SQL Editor, run **only** `supabase/migrations/003_road_journeys.sql`. It also includes the V2.2 edit migration. Do not rerun schema.sql. It creates a separate owner-only road_journey_plans table and retains profiles and all existing preset plans. It is rerunnable. Retest two authorized accounts and denied access before use with students.
+3. In Explore choose **Road route** (new) or **Campus presets** (existing). Road mode requires an approved Geoapify project key. Campus presets continue to work without it.
+4. In road mode, search two public places, choose actual geocoding results, then calculate the route. Search results are limited to an approximate Shah Alam / nearby Klang Valley pilot rectangle (latitude 2.85–3.35, longitude 101.25–101.90), and routes up to 100 km. No live location permission is requested. Changing or swapping endpoints clears the previous route and requires a new calculation.
+5. Confirm the displayed road distance, time estimate, and illustrative fare (RM3 plus RM1/km; divide by the number of travellers for shared plans). The Road route mode uses actual provider road-route distance, not fixed campus fares. Save, edit/recalculate, or remove road journeys in My plans under Saved road journeys. Preset plans remain under their own heading. No booking or payment occurs.
+
+## Connect road routing (optional)
+
+Ask the project owner/authorized supervisor to create or supply a restricted Geoapify browser key. Consult the provider's eligibility, terms, privacy policy, usage limits and project approval. No paid upgrade is needed for a small development pilot; verify limits before use. The app does not create any provider account for you.
+
+Add a fourth line to your existing `.env.local`:
+
+```dotenv
+VITE_GEOAPIFY_KEY=your_approved_browser_key
+```
+
+Restrict the key to approved localhost and deployment origins/referrers in the provider dashboard, keep it out of Git and screenshots, and restart Vite. Vite variables are included in browser code: this must be a restricted browser key, not a secret/server key. If not configured or a request fails, no road estimate is invented. The previous campus preset mode remains available. Use the correct localhost port in the provider settings.
+
+Geoapify geocoding and routing requests happen only when the user chooses Search or Calculate. The service sees submitted public location queries, route coordinates, and normal network metadata, but receives no student ID, email, password, or Supabase token from this app. Avoid sensitive/private addresses; get the institution's privacy approval before a pilot. Only explicitly saved road plans store labels, coordinates, distance and estimated duration in the owner's RLS-protected Supabase table. No location history, precise device GPS tracking or driver matching is included. Maps load Geoapify/OpenStreetMap raster tiles and plot the returned route using Leaflet. Travel time is an estimate, not live traffic or turn-by-turn navigation. Client estimates are editable/untrusted and never used for charging.
+
+Official provider docs:
+- https://apidocs.geoapify.com/docs/geocoding/
+- https://apidocs.geoapify.com/docs/routing/
+- https://apidocs.geoapify.com/docs/maps/map-tiles/
+- https://myprojects.geoapify.com/help/api-keys/
 
 ## Run
 
@@ -30,7 +51,7 @@ On PowerShell if npm.ps1 is blocked, use npm.cmd instead.
 4. Open Authentication → Providers / Sign In, enable email/password and **Confirm email**, and review password policy (at least eight characters). Keep real account data out until security checks pass. The default email sender is restricted/rate-limited; configure an authorized SMTP sender for actual student testing as needed.
 5. Open Authentication → URL Configuration. Set the Site URL and add the exact local redirect URL `http://localhost:5173/uitm-smartride/`. Use the actual port if different. For an approved production deployment, add its precise HTTPS URL too. The SDK uses PKCE, so open confirmation/recovery links in the same browser used to request them. Use a regular browser for authentication, not the VS Code embedded preview.
 6. Open SQL Editor, click New query and copy the contents of `supabase/schema.sql`. Change the literal `replace-with-approved-domain.invalid` to the same confirmed student domain as the env variable, then run the SQL once in a **new project**. If using an existing project, review migrations first; do not rerun blindly.
-7. Verify the new profiles and journey_plans tables have row-level security enabled; the SQL denies anonymous access and limits authenticated records to the owner with an email-confirmed approved-domain account. Never disable RLS to troubleshoot. Profile changes and account deletion require additional approved workflows.
+7. Verify the new profiles, journey_plans and road_journey_plans tables have row-level security enabled; the SQL denies anonymous access and limits authenticated records to the owner with an email-confirmed approved-domain account. Never disable RLS to troubleshoot. Profile changes and account deletion require additional approved workflows.
 8. Launch the app and test sign-up, email confirmation, password reset, sign-out, profile creation, saving/removing plans and reloading from another device. Test two separate accounts and an unconfirmed or non-approved-domain account to verify access is denied. Use authorized test accounts and invented matric identifiers during development, not real student records.
 
 Supabase docs: https://supabase.com/docs/guides/getting-started/quickstarts/reactjs ; https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail
@@ -39,4 +60,4 @@ The Supabase SDK manages access/refresh tokens; no passwords are kept in applica
 
 ## Before publishing
 
-Real ride matching, eligible/approved drivers, GPS routing, live notifications, payments and operational backend remain future work. Complete privacy and compliance reviews, security tests, abuse monitoring, support contacts and device testing first. Do not expose demo data or misrepresent saved plans as bookings. Keep the existing GitHub Pages deployment on main until reviewed and authorized. Build variables must be supplied at build time; never commit secret credentials.
+Real ride matching, eligible/approved drivers, live GPS tracking, notifications, payments and operational backend remain future work. Complete privacy and compliance reviews, security tests, abuse monitoring, support contacts and device testing first. Do not expose demo data or misrepresent saved plans as bookings. Keep the existing GitHub Pages deployment on main until reviewed and authorized. Build variables must be supplied at build time; never commit secret credentials.
