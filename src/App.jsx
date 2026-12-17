@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  MapPin, Navigation, Car, Users, ShieldCheck, Clock, CreditCard, Wallet,
-  Building2, Star, Phone, Share2, AlertTriangle, CheckCircle2, XCircle,
+  MapPin, Navigation, Car, Users, ShieldCheck, Clock, Wallet,
+  Star, Phone, Share2, AlertTriangle, CheckCircle2, 
   Search, ChevronRight, ArrowLeft, User, History, Home, LayoutDashboard,
-  DollarSign, Sliders, Plus, Edit3, Power, Sparkles, Lock, LogOut,
-  Crosshair, Map as MapIcon, Compass, Play, Square, CheckSquare, FileText,
-  ChevronDown, Eye, EyeOff, Bell
+  DollarSign, Sliders, Edit3, Sparkles, Lock, LogOut,
+  Crosshair, Map as MapIcon, Compass, Play, Square, FileText,
+  ChevronDown, Eye, EyeOff, 
 } from 'lucide-react';
+import { computeTrip } from './fare.js';
 
 // --- INITIAL SAMPLE DATA & SHAH ALAM LOCATIONS ---
 const INITIAL_ZONES = [
@@ -82,15 +83,6 @@ const INITIAL_HISTORY = [
     status: 'Completed',
   },
 ];
-
-// --- HELPER: DISTANCE & HYBRID FARE CALCULATOR ---
-function calculateDistanceKm(p1, p2) {
-  if (!p1 || !p2) return 0;
-  const dx = (p2.x - p1.x) * 0.14;
-  const dy = (p2.y - p1.y) * 0.14;
-  const raw = Math.sqrt(dx * dx + dy * dy);
-  return Math.max(1.2, Number(raw.toFixed(1)));
-}
 
 function formatDuration(seconds) {
   const hrs = Math.floor(seconds / 3600);
@@ -178,10 +170,10 @@ const ShahAlamInteractiveMap = ({
       </svg>
 
       {/* Road & Area Watermark Labels */}
-      <div className="absolute top-[33%] left-[44%] text-[8px] font-bold text-amber-800/70 tracking-wider uppercase pointer-events-none rotate-6">
+      <div className="absolute top-[33%] left-[44%] text-[10px] font-bold text-amber-800/70 tracking-wider uppercase pointer-events-none rotate-6">
         Lebuhraya Persekutuan
       </div>
-      <div className="absolute top-[55%] left-[29%] text-[9px] font-extrabold text-emerald-800/70 pointer-events-none">
+      <div className="absolute top-[55%] left-[29%] text-[11px] font-extrabold text-emerald-800/70 pointer-events-none">
         UiTM SHAH ALAM
       </div>
 
@@ -201,7 +193,7 @@ const ShahAlamInteractiveMap = ({
                   z.id === 'uitm' ? 'bg-purple-800 w-2.5 h-2.5' : 'bg-slate-400'
                 }`}
               />
-              <span className="mt-0.5 text-[8px] font-semibold text-slate-600 bg-white/80 px-1 rounded shadow-2xs whitespace-nowrap">
+              <span className="mt-0.5 text-[10px] font-semibold text-slate-600 bg-white/80 px-1 rounded shadow-2xs whitespace-nowrap">
                 {z.short}
               </span>
             </div>
@@ -214,7 +206,7 @@ const ShahAlamInteractiveMap = ({
           style={{ left: `${pickup.x}%`, top: `${pickup.y}%` }}
           className="absolute -translate-x-1/2 -translate-y-full pointer-events-none z-10 flex flex-col items-center"
         >
-          <div className="bg-emerald-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap mb-0.5 border border-white">
+          <div className="bg-emerald-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap mb-0.5 border border-white">
             Pickup: {pickup.short}
           </div>
           <div className="w-4 h-4 rounded-full bg-emerald-500 border-2 border-white shadow-lg flex items-center justify-center">
@@ -229,7 +221,7 @@ const ShahAlamInteractiveMap = ({
           style={{ left: `${destination.x}%`, top: `${destination.y}%` }}
           className="absolute -translate-x-1/2 -translate-y-full pointer-events-none z-10 flex flex-col items-center"
         >
-          <div className="bg-[#3B0764] text-[#FACC15] text-[9px] font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap mb-0.5 border border-yellow-300">
+          <div className="bg-[#3B0764] text-[#FACC15] text-[11px] font-bold px-2 py-0.5 rounded-full shadow-md whitespace-nowrap mb-0.5 border border-yellow-300">
             Drop-off: {destination.short}
           </div>
           <div className="w-4 h-4 rounded-full bg-[#3B0764] border-2 border-[#FACC15] shadow-lg flex items-center justify-center">
@@ -245,7 +237,7 @@ const ShahAlamInteractiveMap = ({
           className="absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-700 ease-linear z-20"
         >
           <div className="relative flex flex-col items-center">
-            <span className="bg-slate-900 text-white text-[8px] font-bold px-1.5 py-0.5 rounded shadow mb-0.5 whitespace-nowrap">
+            <span className="bg-slate-900 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow mb-0.5 whitespace-nowrap">
               Myvi • WXY 4821
             </span>
             <div className="w-7 h-7 rounded-full bg-[#FACC15] border-2 border-[#3B0764] shadow-lg flex items-center justify-center">
@@ -257,7 +249,7 @@ const ShahAlamInteractiveMap = ({
 
       {/* Interactive Pin-Drop Instruction Banner */}
       {pinMode && (
-        <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 bg-[#3B0764] text-white text-[11px] font-semibold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 border border-yellow-400 animate-pulse whitespace-nowrap">
+        <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 bg-[#3B0764] text-white text-[12px] font-semibold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 border border-yellow-400 animate-pulse whitespace-nowrap">
           <Crosshair className="w-3.5 h-3.5 text-[#FACC15]" />
           Tap anywhere on map to set {pinMode === 'pickup' ? 'Pickup' : 'Destination'}
         </div>
@@ -296,6 +288,9 @@ export default function App() {
   const [latestReceipt, setLatestReceipt] = useState(null);
   const [rideHistory, setRideHistory] = useState(INITIAL_HISTORY);
   const [safetyToast, setSafetyToast] = useState(null);
+  const rideTimers = useRef([]);
+  const clearRideTimers = () => rideTimers.current.forEach(clearTimeout);
+  const tripsAtClockIn = useRef(0);
 
   // --- DRIVER AUTH & SHIFT STATE ---
   const [driverIdInput, setDriverIdInput] = useState('');
@@ -364,34 +359,8 @@ export default function App() {
   }, [isClockedIn]);
 
   // --- FARE CALCULATION ENGINE ---
-  const computeTripDetails = () => {
-    if (!pickup || !destination) {
-      return { distanceKm: 0, baseTotal: 0, finalFare: 0, isFixed: false };
-    }
-    const isFromCampus = pickup.id === 'uitm';
-    const matchedFixedZone = zones.find((z) => z.id === destination.id && z.fixedFare !== null);
-
-    let baseTotal = 0;
-    let isFixed = false;
-    const dist = destination.distanceKm && isFromCampus
-      ? destination.distanceKm
-      : calculateDistanceKm(pickup, destination);
-
-    if (isFromCampus && matchedFixedZone) {
-      baseTotal = matchedFixedZone.fixedFare;
-      isFixed = true;
-    } else {
-      baseTotal = Number((baseFare + dist * ratePerKm).toFixed(2));
-      isFixed = false;
-    }
-
-    const finalFare =
-      rideType === 'shared' ? Number((baseTotal / sharedPax).toFixed(2)) : baseTotal;
-
-    return { distanceKm: dist, baseTotal, finalFare, isFixed };
-  };
-
-  const tripInfo = computeTripDetails();
+  const tripInfo = computeTrip({ pickup, destination, zones, baseFare, ratePerKm, rideType, sharedPax });
+  const samePlace = pickup?.id === destination?.id;
 
   // --- MAP PIN-DROP HANDLER ---
   const handleMapPinDrop = (x, y) => {
@@ -417,7 +386,7 @@ export default function App() {
     setPinMode(null);
   };
 
-  // --- CUSTOM TEXT LOCATION SELECTION ---
+  // --- LOCATION SELECTION ---
   const handleSelectPlaceFromSearch = (place) => {
     if (activeSearchField === 'pickup') {
       setPickup(place);
@@ -428,26 +397,24 @@ export default function App() {
     setSearchText('');
   };
 
-  const handleUseTypedCustomAddress = () => {
-    if (!searchText.trim()) return;
-    // Generate deterministic coordinates within Shah Alam bounds based on text
-    const hash = searchText.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-    const x = 16 + (hash % 70);
-    const y = 18 + ((hash * 7) % 66);
-    const customLoc = {
-      id: `custom-${Date.now()}`,
-      name: searchText.trim(),
-      short: searchText.trim().slice(0, 22),
-      type: 'custom',
-      x,
-      y,
-    };
-    handleSelectPlaceFromSearch(customLoc);
-  };
-
   // --- PASSENGER RIDE SIMULATION ---
   const startPassengerBooking = () => {
-    if (!pickup || !destination) return;
+    if (!pickup || !destination || samePlace) return;
+    clearRideTimers();
+    rideTimers.current = [];
+    setIncomingRequests((prev) => [
+      {
+        id: `REQ-${Date.now()}`,
+        passengerName: DEMO_STUDENT.name,
+        pickup,
+        destination,
+        fare: tripInfo.finalFare,
+        rideType: rideType === 'shared' ? `Shared Ride (${sharedPax} Pax)` : 'Private Ride',
+        distance: `${tripInfo.distanceKm} km`,
+        payment: paymentMethod,
+      },
+      ...prev,
+    ]);
     setBookingStep('tracking');
     setRideStatus('Searching for Driver');
     setEtaMinutes(4);
@@ -465,7 +432,7 @@ export default function App() {
     ];
 
     timeline.forEach((step) => {
-      setTimeout(() => {
+      rideTimers.current.push(setTimeout(() => {
         setRideStatus(step.status);
         setEtaMinutes(step.eta);
         setDriverPos(step.pos);
@@ -485,9 +452,9 @@ export default function App() {
           };
           setLatestReceipt(receipt);
           setRideHistory((prev) => [receipt, ...prev]);
-          setTimeout(() => setBookingStep('receipt'), 900);
+          rideTimers.current.push(setTimeout(() => setBookingStep('receipt'), 900));
         }
-      }, step.delay);
+      }, step.delay));
     });
   };
 
@@ -502,12 +469,13 @@ export default function App() {
       setAppInterface('driver-app');
       setDriverTab('dashboard');
     } else {
-      setLoginError('Invalid Student Driver ID or Password. Use Demo Fill below.');
+      setLoginError('Incorrect student ID or password.');
     }
   };
 
   const handleClockIn = () => {
     const nowStr = new Date().toLocaleTimeString('en-MY', { hour: '2-digit', minute: '2-digit' });
+    tripsAtClockIn.current = driverCompletedTrips;
     setIsClockedIn(true);
     setShiftStartTime(nowStr);
     setShiftElapsedSeconds(0);
@@ -524,7 +492,7 @@ export default function App() {
       clockIn: shiftStartTime || 'Just now',
       clockOut: nowStr,
       duration: `${mins}m (${formatDuration(shiftElapsedSeconds)})`,
-      trips: driverCompletedTrips - 148,
+      trips: driverCompletedTrips - tripsAtClockIn.current,
       earnings: driverShiftEarnings,
     };
     setShiftLogs((prev) => [newLog, ...prev]);
@@ -581,11 +549,6 @@ return (
         {appInterface === 'portal' && (
           <div className="flex-1 flex flex-col bg-gradient-to-b from-[#3B0764] via-[#4C1D95] to-[#2E1065] text-white p-6 justify-between overflow-y-auto">
             <div className="pt-4">
-              <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-xs px-3 py-1 rounded-full text-xs font-semibold text-[#FACC15] mb-5 border border-white/10">
-                <Sparkles className="w-3.5 h-3.5" />
-                UiTM Shah Alam Campus Mobility
-              </div>
-
               <div className="w-16 h-16 rounded-2xl bg-[#FACC15] flex items-center justify-center shadow-lg mb-4">
                 <Car className="w-9 h-9 text-[#3B0764]" />
               </div>
@@ -593,20 +556,13 @@ return (
               <h1 className="text-3xl font-extrabold tracking-tight">
                 UiTM <span className="text-[#FACC15]">SmartRide</span>
               </h1>
-              <p className="text-purple-200 text-sm mt-1 font-medium">
-                "Your Campus, Your Ride."
-              </p>
               <p className="text-purple-200/80 text-xs mt-3 leading-relaxed">
-                Verified student-to-student ride-hailing connecting UiTM Shah Alam colleges, faculties, Seksyen 2–14, i-City, and KTM stations.
+                Student-to-student rides around UiTM Shah Alam.
               </p>
             </div>
 
             {/* Separate App Interface Launchers */}
             <div className="space-y-3 my-4">
-              <p className="text-[11px] uppercase tracking-wider font-bold text-purple-300">
-                Choose Your Application
-              </p>
-
               {/* Passenger App Card */}
               <button
                 onClick={() => {
@@ -623,18 +579,18 @@ return (
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-extrabold text-base text-[#3B0764]">
-                        Student Passenger App
+                        Passenger
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Set custom location, book private/shared rides & live track
+                      Book and track a ride
                     </p>
                   </div>
                 </div>
                 <ChevronRight className="w-5 h-5 text-slate-400 group-hover:text-[#3B0764]" />
               </button>
 
-              {/* Driver Partner App Card */}
+              {/* Driver Card */}
               <button
                 onClick={() => {
                   setLoginError('');
@@ -649,12 +605,12 @@ return (
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-extrabold text-base text-white">
-                        Driver Partner App
+                        Driver
                       </span>
                       <Lock className="w-3.5 h-3.5 text-[#FACC15]" />
                     </div>
                     <p className="text-xs text-purple-200 mt-0.5">
-                      Driver login, shift clock-in/out & accept student rides
+                      Sign in to accept rides
                     </p>
                   </div>
                 </div>
@@ -662,8 +618,8 @@ return (
               </button>
             </div>
 
-            <div className="text-center text-[11px] text-purple-300/80 pb-2">
-              Prototype Demo Mode • Verified UiTM Student IDs Only
+            <div className="text-center text-[12px] text-purple-300/80 pb-2">
+              Prototype demo
             </div>
           </div>
         )}
@@ -679,7 +635,7 @@ return (
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-200 hover:text-white mb-4 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back to App Portal
+                Back
               </button>
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-[#FACC15] text-[#3B0764] flex items-center justify-center font-bold shadow">
@@ -688,7 +644,7 @@ return (
                 <div>
                   <h2 className="text-xl font-extrabold">SmartRide Driver</h2>
                   <p className="text-xs text-purple-200">
-                    Authorized Student Driver Partner Portal
+                    Sign in with your student ID
                   </p>
                 </div>
               </div>
@@ -697,8 +653,8 @@ return (
             <form onSubmit={handleDriverLogin} className="p-5 space-y-4 flex-1 flex flex-col justify-between">
               <div className="space-y-4">
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start justify-between gap-2">
-                  <div className="text-[11px] text-amber-900">
-                    <p className="font-bold">Demo Driver Credentials:</p>
+                  <div className="text-[12px] text-amber-900">
+                    <p className="font-bold">Demo account</p>
                     <p>ID: <span className="font-mono font-bold">2022849102</span> • Pass: <span className="font-mono font-bold">uitm2026</span></p>
                   </div>
                   <button
@@ -708,15 +664,15 @@ return (
                       setDriverPassInput(DEMO_DRIVER.password);
                       setLoginError('');
                     }}
-                    className="bg-[#3B0764] text-[#FACC15] text-[10px] font-bold px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer"
+                    className="bg-[#3B0764] text-[#FACC15] text-[11px] font-bold px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer"
                   >
-                    1-Tap Fill
+                    Use demo
                   </button>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    UiTM Student Matric ID
+                    Student ID
                   </label>
                   <input
                     type="text"
@@ -730,7 +686,7 @@ return (
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Driver Portal Password
+                    Password
                   </label>
                   <div className="relative">
                     <input
@@ -762,7 +718,7 @@ return (
                     <ShieldCheck className="w-4 h-4 text-emerald-600" />
                     Shift Compliance Notice
                   </div>
-                  <p className="text-[11px] leading-relaxed">
+                  <p className="text-[12px] leading-relaxed">
                     Drivers must complete the vehicle safety checklist and <strong>Clock In</strong> to start their active shift before receiving campus ride requests.
                   </p>
                 </div>
@@ -773,7 +729,7 @@ return (
                 className="w-full bg-[#3B0764] hover:bg-purple-900 text-[#FACC15] font-extrabold py-3.5 rounded-2xl shadow-lg flex items-center justify-center gap-2 text-sm cursor-pointer"
               >
                 <Lock className="w-4 h-4" />
-                Sign In to Driver Console
+                Sign in
               </button>
             </form>
           </div>
@@ -787,17 +743,17 @@ return (
             {/* Top Header */}
             <div className="bg-[#3B0764] text-white px-4 py-3 flex items-center justify-between shrink-0">
               <div>
-                <p className="text-[10px] text-purple-200 font-medium">
-                  UiTM SmartRide • Passenger
+                <p className="text-[11px] text-purple-200 font-medium">
+                  UiTM SmartRide
                 </p>
                 <h2 className="text-sm font-extrabold">
-                  Where would you like to go today?
+                  Where to?
                 </h2>
               </div>
               <button
-                onClick={() => setAppInterface('portal')}
+                onClick={() => { clearRideTimers(); setAppInterface('portal'); }}
                 title="Switch App"
-                className="text-[11px] bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg font-semibold text-[#FACC15] flex items-center gap-1 cursor-pointer"
+                className="text-[12px] bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg font-semibold text-[#FACC15] flex items-center gap-1 cursor-pointer"
               >
                 <LogOut className="w-3 h-3" />
                 Exit
@@ -824,25 +780,25 @@ return (
                     <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5 z-20">
                       <button
                         onClick={() => setPinMode(pinMode === 'pickup' ? null : 'pickup')}
-                        className={`flex-1 py-1.5 px-2 rounded-xl text-[10px] font-bold shadow-md flex items-center justify-center gap-1 border transition cursor-pointer ${
+                        className={`flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold shadow-md flex items-center justify-center gap-1 border transition cursor-pointer ${
                           pinMode === 'pickup'
                             ? 'bg-emerald-600 text-white border-white'
                             : 'bg-white/95 text-slate-800 border-slate-200'
                         }`}
                       >
                         <Crosshair className="w-3 h-3 text-emerald-600" />
-                        {pinMode === 'pickup' ? 'Tap Map Now...' : 'Pin Pickup'}
+                        {pinMode === 'pickup' ? 'Tap the map' : 'Pin Pickup'}
                       </button>
                       <button
                         onClick={() => setPinMode(pinMode === 'destination' ? null : 'destination')}
-                        className={`flex-1 py-1.5 px-2 rounded-xl text-[10px] font-bold shadow-md flex items-center justify-center gap-1 border transition cursor-pointer ${
+                        className={`flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold shadow-md flex items-center justify-center gap-1 border transition cursor-pointer ${
                           pinMode === 'destination'
                             ? 'bg-[#3B0764] text-[#FACC15] border-yellow-400'
                             : 'bg-white/95 text-slate-800 border-slate-200'
                         }`}
                       >
                         <MapPin className="w-3 h-3 text-[#3B0764]" />
-                        {pinMode === 'destination' ? 'Tap Map Now...' : 'Pin Drop-off'}
+                        {pinMode === 'destination' ? 'Tap the map' : 'Pin Drop-off'}
                       </button>
                     </div>
                   )}
@@ -857,7 +813,10 @@ return (
                       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2 shadow-2xs">
                         {/* Pickup Input Trigger */}
                         <div
-                          onClick={() => {
+                          role="button"
+ tabIndex={0}
+ onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.currentTarget.click()}
+ onClick={() => {
                             setActiveSearchField('pickup');
                             setSearchText('');
                           }}
@@ -865,11 +824,11 @@ return (
                         >
                           <div className="w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-emerald-100 shrink-0" />
                           <div className="flex-1 min-w-0">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase">
-                              Pickup Location
+                            <p className="text-[11px] font-bold text-slate-400 uppercase">
+                              Pickup
                             </p>
                             <p className="text-xs font-bold text-slate-800 truncate group-hover:text-[#3B0764]">
-                              {pickup ? pickup.name : 'Determine pickup location...'}
+                              {pickup ? pickup.name : 'Choose pickup'}
                             </p>
                           </div>
                           <Edit3 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -879,7 +838,10 @@ return (
 
                         {/* Destination Input Trigger */}
                         <div
-                          onClick={() => {
+                          role="button"
+ tabIndex={0}
+ onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.currentTarget.click()}
+ onClick={() => {
                             setActiveSearchField('destination');
                             setSearchText('');
                           }}
@@ -887,8 +849,8 @@ return (
                         >
                           <div className="w-3 h-3 rounded-full bg-[#3B0764] ring-4 ring-purple-100 shrink-0" />
                           <div className="flex-1 min-w-0">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase">
-                              Where to? (Custom Address or Zone)
+                            <p className="text-[11px] font-bold text-slate-400 uppercase">
+                              Drop-off
                             </p>
                             <p
                               className={`text-xs font-bold truncate ${
@@ -897,7 +859,7 @@ return (
                             >
                               {destination
                                 ? destination.name
-                                : 'Search any Shah Alam address or drop pin...'}
+                                : 'Search destination'}
                             </p>
                           </div>
                           <Search className="w-3.5 h-3.5 text-[#3B0764] shrink-0" />
@@ -908,9 +870,9 @@ return (
                       <div>
                         <button
                           onClick={() => setShowPopularDrawer(!showPopularDrawer)}
-                          className="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 py-1 px-1 cursor-pointer"
+                          className="w-full flex items-center justify-between text-[12px] font-bold text-slate-600 py-1 px-1 cursor-pointer"
                         >
-                          <span>Quick-Select UiTM Fixed-Fare Zones (Optional)</span>
+                          <span>Popular places</span>
                           <ChevronDown
                             className={`w-3.5 h-3.5 transition-transform ${
                               showPopularDrawer ? 'rotate-180' : ''
@@ -932,10 +894,10 @@ return (
                                       : 'bg-white border-slate-200 hover:bg-slate-50'
                                   }`}
                                 >
-                                  <span className="text-[11px] font-bold text-slate-800 truncate">
+                                  <span className="text-[12px] font-bold text-slate-800 truncate">
                                     {zone.short}
                                   </span>
-                                  <span className="text-[10px] font-extrabold text-[#3B0764] bg-yellow-200/80 px-1.5 py-0.5 rounded">
+                                  <span className="text-[11px] font-extrabold text-[#3B0764] bg-yellow-200/80 px-1.5 py-0.5 rounded">
                                     {zone.fixedFare
                                       ? `RM${zone.fixedFare.toFixed(2)}`
                                       : `~RM${(baseFare + zone.distanceKm * ratePerKm).toFixed(2)}`}
@@ -952,22 +914,22 @@ return (
                           <div className="flex items-center justify-between">
                             <div>
                               <span
-                                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                                className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
                                   tripInfo.isFixed
                                     ? 'bg-emerald-100 text-emerald-800'
                                     : 'bg-amber-100 text-amber-800'
                                 }`}
                               >
                                 {tripInfo.isFixed
-                                  ? 'UiTM Fixed Zone Fare'
+                                  ? 'Fixed fare'
                                   : `Distance Fare (${tripInfo.distanceKm} km)`}
                               </span>
-                              <p className="text-[11px] text-slate-600 mt-1">
+                              <p className="text-[12px] text-slate-600 mt-1">
                                 Est. travel time: ~{Math.max(4, Math.round(tripInfo.distanceKm * 2.2))} mins
                               </p>
                             </div>
                             <div className="text-right">
-                              <p className="text-[10px] text-slate-500 font-semibold">Estimated Fare</p>
+                              <p className="text-[11px] text-slate-500 font-semibold">Estimated Fare</p>
                               <p className="text-xl font-black text-[#3B0764]">
                                 RM {tripInfo.baseTotal.toFixed(2)}
                               </p>
@@ -975,10 +937,11 @@ return (
                           </div>
 
                           <button
+                            disabled={samePlace}
                             onClick={() => setBookingStep('options')}
                             className="w-full bg-[#3B0764] hover:bg-purple-900 text-[#FACC15] font-extrabold py-3 rounded-xl shadow-md text-xs flex items-center justify-center gap-2 cursor-pointer"
                           >
-                            Choose Ride Option
+                            {samePlace ? 'Pickup and drop-off are the same' : 'Choose ride'}
                             <ChevronRight className="w-4 h-4" />
                           </button>
                         </div>
@@ -986,9 +949,9 @@ return (
                         <div className="text-center py-4 px-3 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
                           <Compass className="w-6 h-6 text-purple-400 mx-auto mb-1" />
                           <p className="text-xs font-bold text-slate-700">
-                            Determine Your Pickup & Destination
+                            Choose pickup and drop-off
                           </p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
+                          <p className="text-[12px] text-slate-500 mt-0.5">
                             Tap the search bars above to type any address or use <strong>Pin Pickup / Pin Drop-off</strong> on the map.
                           </p>
                         </div>
@@ -1006,14 +969,17 @@ return (
                         >
                           <ArrowLeft className="w-3.5 h-3.5" /> Edit Route
                         </button>
-                        <span className="text-[11px] font-bold text-[#3B0764]">
-                          {tripInfo.distanceKm} km • {tripInfo.isFixed ? 'Fixed Fare' : 'Metered Estimate'}
+                        <span className="text-[12px] font-bold text-[#3B0764]">
+                          {tripInfo.distanceKm} km • {tripInfo.isFixed ? 'Fixed Fare' : 'Estimated fare'}
                         </span>
                       </div>
 
                       {/* Private Ride Option */}
                       <div
-                        onClick={() => setRideType('private')}
+                        role="button"
+ tabIndex={0}
+ onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.currentTarget.click()}
+ onClick={() => setRideType('private')}
                         className={`p-3 rounded-2xl border-2 cursor-pointer transition flex items-center justify-between ${
                           rideType === 'private'
                             ? 'border-[#3B0764] bg-purple-50/70'
@@ -1026,10 +992,10 @@ return (
                           </div>
                           <div>
                             <p className="text-xs font-extrabold text-slate-900">
-                              SmartRide Private
+                              Private
                             </p>
-                            <p className="text-[10px] text-slate-500">
-                              Direct campus ride • Up to 4 seats
+                            <p className="text-[11px] text-slate-500">
+                              Direct ride, up to 4 seats
                             </p>
                           </div>
                         </div>
@@ -1040,7 +1006,10 @@ return (
 
                       {/* Shared Ride Option */}
                       <div
-                        onClick={() => setRideType('shared')}
+                        role="button"
+ tabIndex={0}
+ onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.currentTarget.click()}
+ onClick={() => setRideType('shared')}
                         className={`p-3 rounded-2xl border-2 cursor-pointer transition space-y-2 ${
                           rideType === 'shared'
                             ? 'border-[#3B0764] bg-purple-50/70'
@@ -1054,21 +1023,21 @@ return (
                             </div>
                             <div>
                               <p className="text-xs font-extrabold text-slate-900">
-                                SmartRide Share (Split Fare)
+                                Shared
                               </p>
-                              <p className="text-[10px] text-slate-500">
-                                Share with UiTM peers heading same way
+                              <p className="text-[11px] text-slate-500">
+                                Split the fare with other students
                               </p>
                             </div>
                           </div>
                           <p className="text-sm font-black text-emerald-700">
                             RM {(tripInfo.baseTotal / sharedPax).toFixed(2)}
-                            <span className="text-[9px] font-normal text-slate-500">/pax</span>
+                            <span className="text-[11px] font-normal text-slate-500">/pax</span>
                           </p>
                         </div>
 
                         {rideType === 'shared' && (
-                          <div className="flex items-center justify-between pt-2 border-t border-purple-200/70 text-[11px]">
+                          <div className="flex items-center justify-between pt-2 border-t border-purple-200/70 text-[12px]">
                             <span className="font-semibold text-slate-700">Split between:</span>
                             <div className="flex gap-1.5">
                               {[2, 3].map((n) => (
@@ -1095,7 +1064,7 @@ return (
 
                       {/* Payment Selector */}
                       <div className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
-                        <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                        <span className="text-[12px] font-bold text-slate-600 flex items-center gap-1.5">
                           <Wallet className="w-3.5 h-3.5 text-[#3B0764]" />
                           Payment (Demo)
                         </span>
@@ -1114,7 +1083,7 @@ return (
                         onClick={startPassengerBooking}
                         className="w-full bg-[#3B0764] hover:bg-purple-900 text-[#FACC15] font-extrabold py-3.5 rounded-2xl shadow-lg text-xs flex items-center justify-center gap-2 cursor-pointer"
                       >
-                        Book SmartRide • RM {tripInfo.finalFare.toFixed(2)}
+                        Book ride • RM {tripInfo.finalFare.toFixed(2)}
                       </button>
                     </div>
                   )}
@@ -1124,8 +1093,8 @@ return (
                     <div className="space-y-3">
                       <div className="flex items-center justify-between bg-purple-950 text-white p-3 rounded-2xl">
                         <div>
-                          <p className="text-[10px] text-yellow-300 font-bold uppercase tracking-wider">
-                            Live Trip Status
+                          <p className="text-[11px] text-yellow-300 font-bold uppercase tracking-wider">
+                            Trip status
                           </p>
                           <p className="text-sm font-extrabold">{rideStatus}</p>
                         </div>
@@ -1148,10 +1117,10 @@ return (
                                 </p>
                                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                               </div>
-                              <p className="text-[11px] text-slate-600 font-semibold">
+                              <p className="text-[12px] text-slate-600 font-semibold">
                                 {DEMO_DRIVER.vehicle}
                               </p>
-                              <span className="inline-block mt-0.5 bg-slate-900 text-[#FACC15] text-[10px] font-mono font-bold px-1.5 py-0.2 rounded">
+                              <span className="inline-block mt-0.5 bg-slate-900 text-[#FACC15] text-[11px] font-mono font-bold px-1.5 py-0.2 rounded">
                                 {DEMO_DRIVER.plate}
                               </span>
                             </div>
@@ -1170,7 +1139,7 @@ return (
                         <div className="p-4 text-center bg-purple-50 rounded-2xl border border-purple-100">
                           <div className="w-7 h-7 border-3 border-[#3B0764] border-t-[#FACC15] rounded-full animate-spin mx-auto mb-2" />
                           <p className="text-xs font-bold text-[#3B0764]">
-                            Matching with nearby verified UiTM drivers...
+                            Finding a driver...
                           </p>
                         </div>
                       )}
@@ -1179,14 +1148,14 @@ return (
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           onClick={() => triggerSafetyDemo('Share Live Trip')}
-                          className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[12px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Share2 className="w-3.5 h-3.5 text-[#3B0764]" />
                           Share Trip (Demo)
                         </button>
                         <button
                           onClick={() => triggerSafetyDemo('UiTM Polis Bantuan SOS')}
-                          className="py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold flex items-center justify-center gap-1.5 border border-red-200 cursor-pointer"
+                          className="py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-[12px] font-bold flex items-center justify-center gap-1.5 border border-red-200 cursor-pointer"
                         >
                           <AlertTriangle className="w-3.5 h-3.5" />
                           SOS Alert (Demo)
@@ -1203,9 +1172,9 @@ return (
                           <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                           <div>
                             <p className="text-xs font-extrabold text-slate-900">
-                              Trip Completed • Receipt
+                              Receipt
                             </p>
-                            <p className="text-[10px] text-slate-500">
+                            <p className="text-[11px] text-slate-500">
                               Booking ID: {latestReceipt.id}
                             </p>
                           </div>
@@ -1215,7 +1184,7 @@ return (
                         </span>
                       </div>
 
-                      <div className="text-[11px] space-y-1 text-slate-600">
+                      <div className="text-[12px] space-y-1 text-slate-600">
                         <p><strong className="text-slate-800">From:</strong> {latestReceipt.pickup}</p>
                         <p><strong className="text-slate-800">To:</strong> {latestReceipt.destination}</p>
                         <p><strong className="text-slate-800">Driver:</strong> {latestReceipt.driver}</p>
@@ -1247,7 +1216,7 @@ return (
                         <ArrowLeft className="w-5 h-5" />
                       </button>
                       <div className="flex-1">
-                        <p className="text-[10px] text-yellow-300 font-bold uppercase">
+                        <p className="text-[11px] text-yellow-300 font-bold uppercase">
                           {activeSearchField === 'pickup' ? 'Set Pickup Point' : 'Set Destination'}
                         </p>
                         <input
@@ -1255,7 +1224,7 @@ return (
                           autoFocus
                           value={searchText}
                           onChange={(e) => setSearchText(e.target.value)}
-                          placeholder="Type college, street, mall, or hostel..."
+                          placeholder="Search places"
                           className="w-full bg-white text-slate-900 text-xs font-semibold px-3 py-2 rounded-xl mt-1 focus:outline-none"
                         />
                       </div>
@@ -1276,35 +1245,17 @@ return (
                         </div>
                         <div>
                           <p className="text-xs font-extrabold text-[#3B0764]">
-                            Choose on Interactive Map
+                            Choose on map
                           </p>
-                          <p className="text-[10px] text-slate-500">
-                            Tap directly anywhere on Shah Alam map to pin exact spot
+                          <p className="text-[11px] text-slate-500">
+                            Tap to drop a pin
                           </p>
                         </div>
                       </button>
 
-                      {/* Use Custom Typed Address Option */}
-                      {searchText.trim().length > 1 && (
-                        <button
-                          onClick={handleUseTypedCustomAddress}
-                          className="w-full p-3 rounded-xl bg-amber-50 border border-amber-300 flex items-center gap-3 text-left cursor-pointer"
-                        >
-                          <div className="w-8 h-8 rounded-full bg-[#FACC15] text-[#3B0764] flex items-center justify-center shrink-0">
-                            <MapPin className="w-4 h-4" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-extrabold text-slate-900 truncate">
-                              Use "{searchText.trim()}"
-                            </p>
-                            <p className="text-[10px] text-slate-600">
-                              Calculate custom distance-based route
-                            </p>
-                          </div>
-                        </button>
-                      )}
+                      
 
-                      <p className="text-[10px] font-bold uppercase text-slate-400 pt-1 px-1">
+                      <p className="text-[11px] font-bold uppercase text-slate-400 pt-1 px-1">
                         Shah Alam & UiTM Locations
                       </p>
 
@@ -1324,7 +1275,7 @@ return (
                               <p className="text-xs font-bold text-slate-800 truncate">
                                 {place.name}
                               </p>
-                              <p className="text-[10px] text-slate-400">
+                              <p className="text-[11px] text-slate-400">
                                 {place.fixedFare
                                   ? `Fixed Campus Zone • RM${place.fixedFare.toFixed(2)}`
                                   : 'Shah Alam Area'}
@@ -1350,7 +1301,7 @@ return (
                     className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold bg-purple-100 text-[#3B0764] px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] font-bold bg-purple-100 text-[#3B0764] px-2 py-0.5 rounded-full">
                         {item.id} • {item.rideType}
                       </span>
                       <span className="text-xs font-black text-[#3B0764]">
@@ -1361,7 +1312,7 @@ return (
                       <p className="font-semibold text-slate-700 truncate">From: {item.pickup}</p>
                       <p className="font-bold text-slate-900 truncate">To: {item.destination}</p>
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-100">
                       <span>{item.date}</span>
                       <span className="text-emerald-600 font-bold">{item.status}</span>
                     </div>
@@ -1374,7 +1325,7 @@ return (
             {passengerTab === 'bookings' && (
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 <h3 className="text-sm font-extrabold text-[#3B0764]">
-                  UiTM Hybrid Fare Guide
+                  Fares
                 </h3>
                 <div className="bg-purple-50 border border-purple-200 p-3 rounded-2xl text-xs space-y-1">
                   <p className="font-extrabold text-[#3B0764]">Distance-Based Formula</p>
@@ -1391,7 +1342,7 @@ return (
                       <div key={z.id} className="p-3 flex items-center justify-between text-xs">
                         <div>
                           <p className="font-bold text-slate-800">{z.short}</p>
-                          <p className="text-[10px] text-slate-400">From UiTM Shah Alam</p>
+                          <p className="text-[11px] text-slate-400">From UiTM Shah Alam</p>
                         </div>
                         <span className="font-black text-[#3B0764] bg-yellow-200 px-2.5 py-1 rounded-lg">
                           RM {z.fixedFare.toFixed(2)}
@@ -1414,8 +1365,8 @@ return (
                       <h3 className="text-sm font-extrabold">{DEMO_STUDENT.name}</h3>
                       <ShieldCheck className="w-4 h-4 text-[#FACC15]" />
                     </div>
-                    <p className="text-[11px] text-purple-200">Matric ID: {DEMO_STUDENT.id}</p>
-                    <p className="text-[10px] text-purple-300">{DEMO_STUDENT.faculty}</p>
+                    <p className="text-[12px] text-purple-200">Matric ID: {DEMO_STUDENT.id}</p>
+                    <p className="text-[11px] text-purple-300">{DEMO_STUDENT.faculty}</p>
                   </div>
                 </div>
 
@@ -1458,7 +1409,7 @@ return (
                     }`}
                   >
                     <Icon className={`w-5 h-5 ${active ? 'text-[#3B0764]' : ''}`} />
-                    <span className="text-[10px]">{tab.label}</span>
+                    <span className="text-[11px]">{tab.label}</span>
                   </button>
                 );
               })}
@@ -1486,7 +1437,7 @@ return (
                       }`}
                     />
                   </div>
-                  <p className="text-[10px] text-purple-200">
+                  <p className="text-[11px] text-purple-200">
                     {DEMO_DRIVER.vehicle} • {DEMO_DRIVER.plate}
                   </p>
                 </div>
@@ -1495,7 +1446,7 @@ return (
                 onClick={() => {
                   setAppInterface('portal');
                 }}
-                className="text-[10px] bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg font-bold text-[#FACC15] flex items-center gap-1 cursor-pointer"
+                className="text-[11px] bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg font-bold text-[#FACC15] flex items-center gap-1 cursor-pointer"
               >
                 <LogOut className="w-3 h-3" />
                 Sign Out
@@ -1515,16 +1466,16 @@ return (
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span
-                      className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                      className={`text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                         isClockedIn
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                           : 'bg-slate-100 text-slate-500'
                       }`}
                     >
-                      {isClockedIn ? '● Shift Active (On Duty)' : '○ Off Duty (Clocked Out)'}
+                      {isClockedIn ? 'On duty' : 'Off duty'}
                     </span>
                     {isClockedIn && (
-                      <span className="text-[11px] font-mono text-emerald-300">
+                      <span className="text-[12px] font-mono text-emerald-300">
                         Started {shiftStartTime}
                       </span>
                     )}
@@ -1534,7 +1485,7 @@ return (
                     <div className="space-y-3">
                       <div className="flex items-end justify-between">
                         <div>
-                          <p className="text-[10px] text-emerald-300 uppercase font-semibold">
+                          <p className="text-[11px] text-emerald-300 uppercase font-semibold">
                             Active Shift Duration
                           </p>
                           <p className="text-2xl font-mono font-black tracking-wider text-white">
@@ -1542,7 +1493,7 @@ return (
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-[10px] text-emerald-300 uppercase font-semibold">
+                          <p className="text-[11px] text-emerald-300 uppercase font-semibold">
                             Shift Earnings
                           </p>
                           <p className="text-xl font-black text-[#FACC15]">
@@ -1561,7 +1512,7 @@ return (
                         }`}
                       >
                         <Square className="w-3.5 h-3.5 fill-current" />
-                        {activeDriverJob ? 'Complete Current Trip to Clock Out' : 'Clock Out & End Shift'}
+                        {activeDriverJob ? 'Finish your trip to clock out' : 'Clock out'}
                       </button>
                     </div>
                   ) : (
@@ -1571,11 +1522,11 @@ return (
                       </p>
 
                       {/* Pre-Shift Checklist */}
-                      <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px]">
+                      <div className="space-y-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[12px]">
                         {[
-                          { key: 'matric', label: 'UiTM Student Matric & Driving License valid' },
-                          { key: 'fuel', label: 'Vehicle fuel & tyres checked for campus routes' },
-                          { key: 'clean', label: 'Interior clean & passenger seatbelts ready' },
+                          { key: 'matric', label: 'Student ID and driving licence are valid' },
+                          { key: 'fuel', label: 'Fuel and tyres checked' },
+                          { key: 'clean', label: 'Car is clean and seatbelts work' },
                         ].map((chk) => (
                           <label
                             key={chk.key}
@@ -1604,7 +1555,7 @@ return (
                         className="w-full bg-[#3B0764] disabled:bg-slate-300 hover:bg-purple-900 text-[#FACC15] disabled:text-slate-500 font-extrabold py-3 rounded-xl shadow-md text-xs flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <Play className="w-4 h-4 fill-current" />
-                        Clock In & Start Shift
+                        Clock in
                       </button>
                     </div>
                   )}
@@ -1614,7 +1565,7 @@ return (
                 {isClockedIn && activeDriverJob && (
                   <div className="bg-white border-2 border-[#3B0764] rounded-2xl p-3.5 shadow-lg space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="bg-[#FACC15] text-[#3B0764] text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
+                      <span className="bg-[#FACC15] text-[#3B0764] text-[11px] font-black px-2.5 py-0.5 rounded-full uppercase">
                         Active Job • {activeDriverJob.id}
                       </span>
                       <span className="text-sm font-black text-[#3B0764]">
@@ -1662,9 +1613,9 @@ return (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-                        Incoming Student Requests ({incomingRequests.length})
+                        Ride requests ({incomingRequests.length})
                       </h3>
-                      <span className="text-[10px] font-bold text-emerald-700">Auto-Matching ON</span>
+                      <span className="text-[11px] font-bold text-emerald-700">Auto-Matching ON</span>
                     </div>
 
                     {incomingRequests.length === 0 ? (
@@ -1685,7 +1636,7 @@ return (
                               },
                             ])
                           }
-                          className="text-[11px] font-bold text-[#3B0764] underline cursor-pointer"
+                          className="text-[12px] font-bold text-[#3B0764] underline cursor-pointer"
                         >
                           + Simulate New Student Ping
                         </button>
@@ -1698,7 +1649,7 @@ return (
                         >
                           <div className="flex items-center justify-between">
                             <div>
-                              <span className="text-[10px] font-bold bg-purple-100 text-[#3B0764] px-2 py-0.5 rounded-full">
+                              <span className="text-[11px] font-bold bg-purple-100 text-[#3B0764] px-2 py-0.5 rounded-full">
                                 {req.rideType} • {req.distance}
                               </span>
                               <p className="text-xs font-extrabold text-slate-900 mt-1">
@@ -1709,11 +1660,11 @@ return (
                               <p className="text-base font-black text-emerald-700">
                                 RM {req.fare.toFixed(2)}
                               </p>
-                              <p className="text-[10px] text-slate-400">{req.payment}</p>
+                              <p className="text-[11px] text-slate-400">{req.payment}</p>
                             </div>
                           </div>
 
-                          <div className="text-[11px] space-y-1 border-t border-slate-100 pt-2">
+                          <div className="text-[12px] space-y-1 border-t border-slate-100 pt-2">
                             <p className="text-slate-700 truncate">
                               <strong className="text-emerald-600">Pickup:</strong> {req.pickup.name}
                             </p>
@@ -1747,11 +1698,11 @@ return (
                 {/* Quick KPI Summary */}
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="bg-white p-3 rounded-2xl border border-slate-200">
-                    <p className="text-[10px] text-slate-500 font-bold">Total Completed Trips</p>
+                    <p className="text-[11px] text-slate-500 font-bold">Total Completed Trips</p>
                     <p className="text-lg font-black text-[#3B0764]">{driverCompletedTrips}</p>
                   </div>
                   <div className="bg-white p-3 rounded-2xl border border-slate-200">
-                    <p className="text-[10px] text-slate-500 font-bold">Driver Rating</p>
+                    <p className="text-[11px] text-slate-500 font-bold">Driver Rating</p>
                     <p className="text-lg font-black text-amber-500 flex items-center gap-1">
                       {DEMO_DRIVER.rating} <Star className="w-4 h-4 fill-amber-400" />
                     </p>
@@ -1779,10 +1730,10 @@ return (
                         +RM {log.earnings.toFixed(2)}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-[12px] text-slate-600">
                       Clock In: <strong>{log.clockIn}</strong> • Clock Out: <strong>{log.clockOut}</strong>
                     </p>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-[11px] text-slate-500">
                       Duration: {log.duration} • {log.trips} trips completed
                     </p>
                   </div>
@@ -1794,13 +1745,13 @@ return (
             {driverTab === 'earnings' && (
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 <div className="bg-[#3B0764] text-white p-4 rounded-2xl">
-                  <p className="text-[10px] text-purple-200 uppercase font-bold">
+                  <p className="text-[11px] text-purple-200 uppercase font-bold">
                     Cumulative Semester Earnings (Demo)
                   </p>
                   <p className="text-2xl font-black text-[#FACC15] mt-0.5">
                     RM {driverTotalEarnings.toFixed(2)}
                   </p>
-                  <p className="text-[11px] text-purple-200 mt-1">
+                  <p className="text-[12px] text-purple-200 mt-1">
                     Current Shift: RM {driverShiftEarnings.toFixed(2)}
                   </p>
                 </div>
@@ -1813,7 +1764,7 @@ return (
                   </p>
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500">Base Fare (RM)</label>
+                      <label className="text-[11px] font-bold text-slate-500">Base Fare (RM)</label>
                       <input
                         type="number"
                         step="0.5"
@@ -1823,7 +1774,7 @@ return (
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500">Rate / KM (RM)</label>
+                      <label className="text-[11px] font-bold text-slate-500">Rate / KM (RM)</label>
                       <input
                         type="number"
                         step="0.1"
@@ -1848,7 +1799,7 @@ return (
                     <div>
                       <p className="font-extrabold text-sm text-slate-900">{DEMO_DRIVER.name}</p>
                       <p className="text-slate-500">Student ID: {DEMO_DRIVER.studentId}</p>
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full mt-0.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full mt-0.5">
                         <ShieldCheck className="w-3 h-3" /> Verified UiTM Driver
                       </span>
                     </div>
@@ -1879,7 +1830,7 @@ return (
                     }`}
                   >
                     <Icon className={`w-5 h-5 ${active ? 'text-[#3B0764]' : ''}`} />
-                    <span className="text-[10px]">{tab.label}</span>
+                    <span className="text-[11px]">{tab.label}</span>
                   </button>
                 );
               })}
