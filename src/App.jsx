@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowLeftRight, Bookmark, CalendarDays, CarFront, CheckCircle2, ChevronRight, CircleHelp, Clock3, GraduationCap, House, LogOut, MapPin, Menu, Moon, ShieldCheck, Sun, UserRound, Users, Wallet, X, Star, PencilLine, Eye, EyeOff, Globe2, Trash2 } from 'lucide-react';
+import { ArrowRight, ArrowLeftRight, Bookmark, CalendarDays, CarFront, CheckCircle2, ChevronRight, CircleHelp, Clock3, GraduationCap, House, LogOut, MapPin, Menu, Moon, ShieldCheck, Car, Sun, UserRound, Users, Wallet, X, Star, PencilLine, Eye, EyeOff, Globe2, Trash2 } from 'lucide-react';
 import { supabase, configured, studentDomain, validEmail, unwrap, redirectUrl } from './supabase.js';
 import { places } from './places.js';
 import { computeTrip } from './fare.js';
 import LocationPicker from './LocationPicker.jsx';
 import RoadPlanner, {RoadPlans} from './RoadPlanner.jsx';
+import DriverApplication from './DriverApplication.jsx';
 import { favoriteIds, toggleFavorite, fieldsFromPlan } from './planner.js';
 import { ms } from './i18n.js';
 
@@ -14,7 +15,7 @@ const planColumns='id,pickup,destination,ride_type,passengers,estimate,departure
 
 const money = n => 'RM ' + Number(n).toFixed(2);
 const placeName = id => places.find(p => p.id === id)?.name || 'Unknown location';
-const nav = [{ id:'home', label:'Explore', icon:House }, { id:'plans',label:'My plans',icon:Bookmark }, { id:'profile',label:'Account',icon:UserRound }, { id:'help',label:'Help & safety',icon:ShieldCheck }];
+const nav = [{ id:'home', label:'Explore', icon:House }, { id:'plans',label:'My plans',icon:Bookmark }, { id:'driver',label:'Become a driver',icon:Car }, { id:'profile',label:'Account',icon:UserRound }, { id:'help',label:'Help & safety',icon:ShieldCheck }];
 const authMessage = error => ({
   invalid_credentials:'Email or password is incorrect.',
   email_not_confirmed:'Please verify your email using the link in your inbox, then sign in.',
@@ -173,6 +174,7 @@ export default function App(){
       {plans.length===0?<section className="panel empty"><CalendarDays size={40}/><h2>{t('No journey plans yet')}</h2><p>{t('Plan a route and save it here.')}</p><button className="primary" onClick={startNew}>{t('Explore routes')}</button></section>:<><div className="filter-row" aria-label={t('Filter plans')}>{[['all','All plans'],['private','Private'],['shared','Shared']].map(([value,label])=><button key={value} className={filter===value?'filter active':'filter'} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{t(label)}</button>)}</div>
       {visiblePlans.length===0?<div className="panel"><p>{t('No plans match this filter.')}</p></div>:<div className="plan-list">{visiblePlans.map(p=><article className="panel plan" key={p.id}><div className="section-icon"><CarFront/></div><div><h3>{placeName(p.pickup)} → {placeName(p.destination)}</h3><p>{t(p.rideType==='shared'?'Shared':'Private')} · {money(p.estimate)} {t('illustrative estimate')}</p><p><Clock3 size={15} className="inline-icon"/> {p.departure?p.departure.replace('T',' '):t('Flexible departure')}</p></div>{confirmRemove===p.id?<div className="remove-confirm"><small>{t('Remove this saved plan?')}</small><div className="plan-actions"><button className="secondary" onClick={()=>setConfirmRemove(null)} disabled={removing}>{t('Cancel')}</button><button className="danger-button" disabled={removing} onClick={()=>removePlan(p.id)}>{t('Confirm remove')}</button></div></div>:<div className="plan-actions"><button className="secondary" onClick={()=>editPlan(p)}><PencilLine size={16}/>{t('Edit')}</button><button className="secondary" onClick={()=>setConfirmRemove(p.id)}><Trash2 size={16}/>{t('Remove')}</button></div>}</article>)}</div>}</>}
       </>}</>}
+      {tab==='driver'&&<DriverApplication key={user?.id||'guest'} t={t} user={user} approved={approved} profile={profile} onAccount={()=>go('profile')}/>} 
       {tab==='profile'&&<AccountPanel key={user?.id||'guest'} user={user} profile={profile} onProfile={data=>{if(currentUser.current===user?.id)setProfile(data)}} onRefresh={()=>refresh(v=>v+1)} recovery={recovery} onRecoveryComplete={()=>{setRecovery(false);setStatus('Password updated. Sign in again.')}} loading={loading||profileLoading}/>}
       {tab==='help'&&<><section className="panel help"><div className="section-icon"><ShieldCheck/></div><h1>{t('Help & safety')}</h1><h2>{t('Plan responsibly')}</h2><p>{t('SmartRide is a journey-planning pilot, not an on-demand transport service. Use established campus transportation services for actual trips.')}</p><h2>{t('Account privacy')}</h2><p>{t('Use your own email and matric number. Saved journeys belong to the account that created them. You can remove individual journey plans from My plans.')}</p><h2>{t('Need assistance?')}</h2><p>{t('Contact the project team through your university project channel. Do not send passwords or personal documents.')}</p><h2>{t('Emergency assistance')}</h2><p>{t('For urgent safety concerns, contact the relevant local emergency services or campus security directly.')}</p></section></>}
       <footer>{t('SmartRide · Campus mobility project')} <span>{t('Journey-planning pilot')}</span></footer></div>

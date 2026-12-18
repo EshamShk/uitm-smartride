@@ -4,6 +4,15 @@ Mobile-friendly React/Vite campus journey planner with Supabase Auth and Postgre
 
 **Not a live ride-booking service.** Campus presets remain illustrative. Road mode uses provider road distance and estimated duration when configured; neither mode is live navigation or a transport quote. Saving a plan does not dispatch any vehicle or reserve or pay for a ride. A self-reported matric number and verified email are not proof of current university enrollment. Obtain university authorization and confirm the approved email domain before any student pilot.
 
+## Upgrade an existing V2.3 project to V2.4
+
+1. Keep your private `.env.local` in the folder containing package.json, then run `npm ci`.
+2. In the existing Supabase project SQL Editor, run only `supabase/migrations/004_driver_applications.sql`. It is safe to rerun and does not remove existing profiles or journey plans.
+3. Restart the app. A signed-in student with a completed profile can open **Become a driver**, submit one application, and view its status.
+4. Submission is not approval. V2.4 deliberately gives applicants no permission to update status and includes no passenger acceptance, payment, document upload, or live driver mode. An authorized administrator workflow must be implemented and independently reviewed before those features are enabled.
+
+Use invented test credentials unless the university has approved collecting real driver information. Do not upload identity documents to this prototype.
+
 ## Upgrade an existing V2.1 or V2.2 project
 
 1. Download V2.3 into a separate directory. Privately copy your existing `.env.local` next to the new package.json (never commit it). Run `npm ci` and `npm run dev` (Windows PowerShell: `npm.cmd ci`, `npm.cmd run dev`).
