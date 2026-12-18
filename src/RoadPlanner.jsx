@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState,Suspense,lazy} from 'react';
 import {ArrowLeftRight,ArrowRight,CarFront,Clock3,MapPin,Search,Users,Wallet,Route,Trash2,PencilLine} from 'lucide-react';
 import {places} from './places.js';
 import {supabase,unwrap} from './supabase.js';
+import {isLive,DEMO,canLive} from './Live.jsx';
 import {mapConfigured,searchRoadPlaces,getRoadRoute,samePlace,roadFare,roadMessage,ROAD_TABLE,ROAD_COLUMNS,savedEndpoint} from './road.js';
 const RoadMap=lazy(()=>import('./RoadMap.jsx'));
 const rm=n=>'RM '+Number(n).toFixed(2);
@@ -33,7 +34,8 @@ function RoadLocation({label,value,onChange,t,disabled}){
   </div>
 }
 
-export default function RoadPlanner({t,user,approved,profile,editing,onAccount,onSaved,onCancel}){
+export default function RoadPlanner({t,user,approved,profile,editing,ride,onRequest,onAccount,onSaved,onCancel}){
+  const live=isLive(ride),[guestName,setGuestName]=useState('');
   const [pickup,setPickup]=useState(()=>editing?savedEndpoint(editing,'pickup'):null),[destination,setDestination]=useState(()=>editing?savedEndpoint(editing,'destination'):null);
   const [route,setRoute]=useState(null),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState('');
   const [shared,setShared]=useState(editing?.ride_type==='shared'),[pax,setPax]=useState(editing?.ride_type==='shared'?editing.passengers:2),[departure,setDeparture]=useState(editing?.departure||'');
@@ -66,11 +68,11 @@ export default function RoadPlanner({t,user,approved,profile,editing,onAccount,o
   return <><div className="road-privacy">{t('Search public meeting points only. Your submitted search terms and route coordinates are sent to Geoapify. SmartRide does not use your live location.')} <a href="https://www.geoapify.com/privacy-policy/" target="_blank" rel="noopener noreferrer">{t('Map service privacy')}</a></div><div className="planner-grid road-grid">
     <section className="panel planner road-panel">
       <h2>{t(editing?'Edit road journey':'Plan a road journey')}</h2>
-      <RoadLocation label="Pickup" value={pickup} onChange={v=>select(setPickup,v)} t={t} disabled={busy||saving}/>
-      <button type="button" className="secondary road-swap" disabled={!pickup||!destination||busy||saving} onClick={()=>{setPickup(destination);setDestination(pickup);setRoute(null);setError('')}}><ArrowLeftRight size={17}/>{t('Swap pickup and destination')}</button>
-      <RoadLocation label="Destination" value={destination} onChange={v=>select(setDestination,v)} t={t} disabled={busy||saving}/>
+      <RoadLocation label="Pickup" value={pickup} onChange={v=>select(setPickup,v)} t={t} disabled={busy||saving||live}/>
+      <button type="button" className="secondary road-swap" disabled={!pickup||!destination||busy||saving||live} onClick={()=>{setPickup(destination);setDestination(pickup);setRoute(null);setError('')}}><ArrowLeftRight size={17}/>{t('Swap pickup and destination')}</button>
+      <RoadLocation label="Destination" value={destination} onChange={v=>select(setDestination,v)} t={t} disabled={busy||saving||live}/>
       {pickup&&destination&&!valid&&<p className="road-error">{t('Choose a different destination.')}</p>}
-      <button type="button" className="primary" disabled={!valid||busy||saving} onClick={calculate}><Route size={18}/>{t(busy?'Calculating road route…':'Calculate road route')}</button>
+      <button type="button" className="primary" disabled={!valid||busy||saving||live} onClick={calculate}><Route size={18}/>{t(busy?'Calculating road route…':'Calculate road route')}</button>
       <div className="ride-options"><button type="button" className={!shared?'ride-option selected':'ride-option'} onClick={()=>setShared(false)} disabled={saving}><CarFront/><strong>{t('Private')}</strong><small>{t('Individual trip')}</small></button><button type="button" className={shared?'ride-option selected':'ride-option'} onClick={()=>setShared(true)} disabled={saving}><Users/><strong>{t('Shared')}</strong><small>{t('Split estimate')}</small></button></div>
       {shared&&<label className="field"><span>{t('Travellers sharing the cost')}</span><select value={pax} onChange={e=>setPax(Number(e.target.value))} disabled={saving}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
       <label className="field"><span>{t('Departure (optional)')}</span><input type="datetime-local" value={departure} disabled={saving} onChange={e=>setDeparture(e.target.value)}/></label>
@@ -78,12 +80,13 @@ export default function RoadPlanner({t,user,approved,profile,editing,onAccount,o
       <div className="fare"><div><small>{t(shared?'Estimated per person':'Estimated trip fare')}</small><strong>{quote?rm(quote.perPerson):'—'}</strong></div><Wallet size={25}/></div>
       {quote&&shared&&<p className="fine-print">{t('Total estimated trip fare')}: {rm(quote.total)}</p>}
       <button className="primary" type="button" disabled={!route||saving||busy} onClick={save}>{t(saving?'Saving…':approved&&profile?(editing?'Update journey plan':'Save journey plan'):'Sign in to save plan')}<ArrowRight size={18}/></button>
+      {route&&canLive&&(DEMO||(approved&&profile))&&!editing&&!live&&<>{DEMO&&!profile&&<label className="field"><span>{t('Your first name (shown to the driver)')}</span><input value={guestName} maxLength={30} onChange={e=>setGuestName(e.target.value)}/></label>}<button type="button" className="primary" disabled={saving||busy} onClick={()=>onRequest({name:(profile?.name||guestName||'Rider').trim().split(/\s+/)[0],pickup:{label:pickup.label,lat:pickup.lat,lon:pickup.lon},destination:{label:destination.label}})}><CarFront size={18}/>{t('Request a driver')}</button><p className="fine-print">{t('Your first name and pickup point are shown to signed-in drivers who are online. The driver\'s live location is shown to you during the ride. Nothing is stored.')}</p></>}
       {editing&&<button type="button" className="secondary" disabled={saving} onClick={onCancel}>{t('Cancel editing')}</button>}
       <p className="fine-print">{t('Estimate: RM3 base + RM1 per road km. No live traffic guarantee, actual quote, booking or payment.')}</p>
     </section>
     <section className="panel map-panel">
       <div className="section-head"><h3>{t('Road route preview')}</h3></div>
-      {route?<><Suspense fallback={<p>{t('Loading map…')}</p>}><RoadMap route={route} pickup={pickup} destination={destination} t={t}/></Suspense><div className="road-metrics"><div><Route size={20}/><span>{t('Road distance')}</span><strong>{(route.distanceM/1000).toFixed(2)} km</strong></div><div><Clock3 size={20}/><span>{t('Estimated travel time')}</span><strong>{Math.max(1,Math.round(route.durationS/60))} min</strong></div></div><div className="route-summary"><div><MapPin size={19}/><span>{t('From')}<strong>{pickup.label}</strong></span></div><div><MapPin size={19}/><span>{t('To')}<strong>{destination.label}</strong></span></div></div></>:<div className="road-map-placeholder"><Route size={44}/><strong>{t('Your road route will appear here')}</strong><p>{t('Search and select two places, then calculate a route.')}</p></div>}
+      {route?<><Suspense fallback={<p>{t('Loading map…')}</p>}><RoadMap route={route} pickup={pickup} destination={destination} driver={live?ride.pos:null} t={t}/></Suspense><div className="road-metrics"><div><Route size={20}/><span>{t('Road distance')}</span><strong>{(route.distanceM/1000).toFixed(2)} km</strong></div><div><Clock3 size={20}/><span>{t('Estimated travel time')}</span><strong>{Math.max(1,Math.round(route.durationS/60))} min</strong></div></div><div className="route-summary"><div><MapPin size={19}/><span>{t('From')}<strong>{pickup.label}</strong></span></div><div><MapPin size={19}/><span>{t('To')}<strong>{destination.label}</strong></span></div></div></>:<div className="road-map-placeholder"><Route size={44}/><strong>{t('Your road route will appear here')}</strong><p>{t('Search and select two places, then calculate a route.')}</p></div>}
     </section>
   </div></>
 }
