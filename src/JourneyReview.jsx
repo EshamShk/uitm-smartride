@@ -35,7 +35,7 @@ export default function JourneyReview({ t, pickup, destination, route, shared, p
         <div><Clock3 size={20}/><strong>{review.durationMinutes} min</strong><small>{t('Estimated travel time')}</small></div>
         <div>{shared ? <Users size={20}/> : <CarFront size={20}/>}<strong>{t(shared ? 'Shared' : 'Private')}</strong><small>{review.travellers} {t('travellers')}</small></div>
       </div>
-      <div className="review-departure"><CalendarDays size={19}/><span><small>{t('Departure (optional)')}</small><strong>{departure ? departure.replace('T', ' ') : t('Flexible departure')}</strong></span></div>
+      <div className="review-departure"><CalendarDays size={19}/><span><small>{t('Departure (Malaysia time)')}</small><strong>{departure ? departure.replace('T', ' ')+' MYT' : t('Flexible departure')}</strong></span></div>
       <section className="review-price" aria-label={t('Estimated fare breakdown')}>
         <h3><Wallet size={19}/>{t('Estimated fare breakdown')}</h3>
         <dl><div><dt>{t('Base estimate')}</dt><dd>{rm(review.baseFare)}</dd></div><div><dt>{t('Road distance estimate')}</dt><dd>{rm(review.distanceFare)}</dd></div><div><dt>{t('Total estimated trip fare')}</dt><dd>{rm(review.total)}</dd></div></dl>
@@ -47,7 +47,7 @@ export default function JourneyReview({ t, pickup, destination, route, shared, p
       <div className="review-total"><span>{t('Estimated personal cost')}{shared && <small>{t('Split among travellers')}</small>}</span><strong>{rm(review.personalEstimate)}</strong></div>
       <div className="review-action-buttons">
         <button type="button" className="secondary" disabled={saving} onClick={onBack}>{t('Back to planner')}</button>
-        <button type="button" className="primary" disabled={saving} onClick={onSave}><Bookmark size={18}/>{t(saving ? 'Saving…' : !canSave ? 'Sign in to save plan' : editing ? 'Update journey plan' : 'Save to My plans')}<ArrowRight size={17}/></button>
+        <button type="button" className="primary" disabled={saving} onClick={onSave}><Bookmark size={18}/>{t(saving ? 'Saving…' : !canSave ? 'Sign in to save plan' : editing ? 'Update journey plan' : 'Save to Advance Plans')}<ArrowRight size={17}/></button>
       </div>
     </div>
   </dialog>;

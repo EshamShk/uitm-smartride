@@ -33,3 +33,8 @@ test('invalid estimates are never presented as a zero-cost plan', () => {
   assert.equal(planEstimate(invalid), null);
   assert.deepEqual(summarizeRoadPlans([invalid]), { count: 1, distanceM: null, estimatedPersonalCost: null });
 });
+
+test('soonest departure sorts dated plans before flexible plans', () => {
+  const dated = [{...plans[0],departure:'2026-12-22T08:00'},{...plans[1],departure:''},{...plans[2],departure:'2026-12-20T08:00'}];
+  assert.deepEqual(ids(selectRoadPlans(dated,{sort:'departure'})),['c','a','b']);
+});

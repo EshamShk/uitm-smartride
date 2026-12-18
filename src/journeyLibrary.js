@@ -1,4 +1,5 @@
 import { roadFare } from './road.js';
+import { departureTime } from './advancePlans.js';
 
 export function planEstimate(plan) {
   try {
@@ -18,6 +19,10 @@ export function selectRoadPlans(plans, { query = '', type = 'all', sort = 'newes
     return (type === 'all' || plan.ride_type === type) && words.every(word => searchable.includes(word));
   });
   return selected.sort((a, b) => {
+    if (sort === 'departure') {
+      const difference = (departureTime(a.departure) ?? Infinity) - (departureTime(b.departure) ?? Infinity);
+      if (difference) return difference;
+    }
     if (sort === 'shortest') {
       const distance = (Number.isFinite(a.distance_m) ? a.distance_m : Infinity) - (Number.isFinite(b.distance_m) ? b.distance_m : Infinity);
       if (distance) return distance;

@@ -91,3 +91,30 @@
 @media(max-width:600px){.journey-review{width:100%;max-width:none;max-height:94dvh;margin:auto 0 0;border-radius:23px 23px 0 0}.review-header{padding:15px 15px 12px}.review-body{padding:13px 15px;gap:11px}.review-metrics>div{padding:10px 8px}.review-metrics strong{font-size:15px}.review-total strong{font-size:19px}.review-actions{padding:10px 15px max(12px,env(safe-area-inset-bottom))}.review-action-buttons{grid-template-columns:1fr 1.35fr}}
 @media(max-width:380px){.review-action-buttons{grid-template-columns:1fr}.review-action-buttons .primary{grid-row:1}.review-header h2{font-size:21px}}
 @media(max-height:420px){.journey-review[open]{max-height:98dvh;overflow:auto}.review-body{overflow:visible;flex:0 0 auto}.review-actions{position:static}}
+
+/* Advance Plans: private calendar plans and public-area shortcuts. */
+.advance-places{display:grid;gap:15px;margin:12px 0 25px;padding:21px}
+.advance-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.advance-section-heading h2{font-size:21px}.advance-section-heading h3{font-size:16px}.advance-section-heading p{font-size:12px;margin-top:5px}
+.advance-section-heading .secondary{flex-shrink:0;font-size:12px;min-height:36px;padding:7px 10px}
+.advance-shortcut-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.advance-shortcut{display:grid;gap:10px;align-content:start;min-width:0;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--bg)}
+.advance-shortcut-link{display:flex;align-items:center;gap:9px;text-align:left;width:100%;border:0;background:none;color:var(--ink);padding:0;min-width:0}
+.advance-shortcut-link>span:nth-child(2){flex:1;min-width:0}.advance-shortcut-link>svg{flex-shrink:0;color:var(--purple)}
+.advance-shortcut-link strong,.advance-place-list button strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.advance-shortcut-link small,.advance-place-list button small{display:block;font-size:11px;margin-top:4px;color:var(--muted);overflow-wrap:anywhere}
+.advance-shortcut-actions,.advance-remove{display:flex;flex-wrap:wrap;gap:6px}
+.advance-shortcut-actions .secondary,.advance-remove .secondary,.advance-remove .danger-button{flex:1;font-size:11px;min-height:35px;padding:7px}
+.advance-remove small{flex-basis:100%;font-size:11px;color:var(--muted)}
+.advance-add{display:flex;justify-content:center;align-items:center;gap:8px;min-height:76px;border:1px dashed var(--purple);color:var(--purple);border-radius:13px;background:var(--soft);padding:12px;font-size:13px}
+.advance-editor{display:grid;gap:12px;border:1px solid var(--border);padding:14px;border-radius:13px;background:var(--bg)}
+.advance-editor .icon-button{padding:5px}.advance-editor .primary{width:auto;justify-self:start}
+.advance-place-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.advance-place-list button{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);text-align:left;color:var(--ink);min-width:0}
+.advance-place-list button>span{flex:1;min-width:0}.advance-place-list button>svg{color:var(--purple);flex-shrink:0}
+.advance-guest{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;background:var(--soft);border-radius:12px}.advance-guest svg{color:var(--purple)}.advance-guest p{flex:1;font-size:13px;min-width:150px}
+.advance-guest .secondary{font-size:12px;min-height:36px}
+.advance-new{width:auto;white-space:nowrap}.advance-back{margin:0 0 13px;font-size:12px;min-height:36px}
+.advance-date-filters{margin-bottom:18px}
+@media(max-width:600px){.advance-places{padding:15px}.advance-place-list{grid-template-columns:1fr}.advance-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.advance-shortcut{padding:10px}.advance-shortcut-link{flex-wrap:wrap;gap:6px}.advance-shortcut-link>span:nth-child(2){min-width:90px}.advance-shortcut-link>svg{display:none}.advance-shortcut-actions .secondary{flex-basis:100%}.advance-section-heading{flex-wrap:wrap}.advance-new{width:100%}}
+@media(max-width:360px){.advance-shortcut-grid{grid-template-columns:1fr}}
