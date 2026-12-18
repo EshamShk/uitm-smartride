@@ -1,17 +1,10 @@
-# UiTM SmartRide V2.4 — campus journey-planning pilot
+# UiTM SmartRide — journey planning and e-hailing foundation
 
-Mobile-friendly React/Vite planner with Supabase Auth, private saved plans, campus fare estimates, road-route previews, and a two-phone ride-navigation demo. Without Supabase account configuration, the public planner can still run.
+Mobile-friendly React/Vite journey planner with Supabase Auth, private saved plans, campus fare estimates, and road-route previews. **Ride booking and driver onboarding are unavailable. This repository is not ready to accept or dispatch real trips.** See [the production readiness checklist](docs/REAL_EHAILING_READINESS.md) for the repo audit, target architecture, legal and operational gates, and launch checklist.
 
-**This is not a real e-hailing service.** Campus and road fares are illustrative. A route preview is not turn-by-turn navigation; the driver demo can open Google Maps for directions. Saving a plan does not dispatch a vehicle, reserve a ride, or collect payment. A confirmed university email and self-reported matric number do not prove enrollment or driver eligibility. Obtain university authorization and independently verify drivers before any student pilot.
+## Existing V2.3 database notes
 
-## Upgrade an existing V2.3 project to V2.4
-
-1. Keep your private `.env.local` in the folder containing package.json, then run `npm ci`.
-2. In the existing Supabase project SQL Editor, run only `supabase/migrations/004_driver_applications.sql`. It is safe to rerun and does not remove existing profiles or journey plans.
-3. Restart the app. A signed-in student with a completed profile can open **Become a driver**, submit one application, and view its status.
-4. Submission is not approval. V2.4 deliberately gives applicants no permission to update status and includes no passenger acceptance, payment, document upload, or live driver mode. An authorized administrator workflow must be implemented and independently reviewed before those features are enabled.
-
-Use invented test credentials unless the university has approved collecting real driver information. Do not upload identity documents to this prototype.
+The current app does not expose driver applications or ride booking. Do not apply the driver-application migration to a new project for this branch. If an existing Supabase project already has the driver application table, coordinate with its owner before changing permissions or removing records; the table may contain personal and vehicle information. See the production checklist for the required review.
 
 ## Upgrade an existing V2.1 or V2.2 project
 
@@ -21,33 +14,17 @@ Use invented test credentials unless the university has approved collecting real
 4. In road mode, search two public places, choose actual geocoding results, then calculate the route. Search results are limited to an approximate Shah Alam / nearby Klang Valley pilot rectangle (latitude 2.85–3.35, longitude 101.25–101.90), and routes up to 100 km. No live location permission is requested. Changing or swapping endpoints clears the previous route and requires a new calculation.
 5. Confirm the displayed road distance, time estimate, and illustrative fare (RM3 plus RM1/km; divide by the number of travellers for shared plans). The Road route mode uses actual provider road-route distance, not fixed campus fares. Save, edit/recalculate, or remove road journeys in My plans under Saved road journeys. Preset plans remain under their own heading. No booking or payment occurs.
 
-## Live ride navigation (private demo only)
+## Ride bookings and driver onboarding
 
-The two-phone flow is explicitly disabled by default. It uses Supabase Realtime Broadcast and Presence; no ride record is stored. Channels are public and are not an authorization boundary. Use only fictional names and locations in a private test. Do not enable this for real riders.
+Both features are currently unavailable in the app. The previous browser-to-browser ride path has been removed. There is no authoritative ride database, dispatch service, verified driver/vehicle registry, payment processing, private ride access, or operational safety system in this repository.
 
-For a controlled test, put these settings in your private `.env.local` beside package.json, along with the Supabase URL, publishable key, and a valid `VITE_STUDENT_EMAIL_DOMAIN` value:
-
-```dotenv
-VITE_LIVE_DEMO=true
-VITE_LIVE_RIDES_ENABLED=true
-```
-
-Restart Vite after changing settings. Both settings must be true. Keep `VITE_LIVE_RIDES_ENABLED=false` in public builds.
-
-1. Rider: Explore → Road route, select two public places, then choose **Request demo driver** to start waiting immediately. Calculating the route first is optional and only needed to preview its estimated fare and time.
-2. Driver: open **Driver → Live ride demo**, choose **Go online (demo)**, then accept the fictional request.
-3. Driver: choose **Open pickup directions** to open Google Maps, then mark arrival. Confirm the demo participant before choosing **Start demo trip**.
-4. During the trip, use **Open destination directions**. Choose **Complete demo trip** to end location sharing.
-
-Location permission is requested only after a demo request is accepted. GPS generally requires HTTPS; local network addresses such as `http://192.168.x.x` are not secure contexts. The rider/driver names, pickup and destination, and active driver location can be visible to other people connected to these public channels. Google Maps receives the destination coordinates when its directions link is opened. Do not use this flow with real trips, accounts, or personal information.
-
-Before a real service, replace public demo channels with private, server-authorized rides, approved-driver checks, durable ride states, and atomic ride acceptance. Add identity verification, cancellation and support operations, safety review, privacy controls, and tested incident handling first.
+Do not accept real trip requests or collect real driver documents through this application. Read [the production readiness checklist](docs/REAL_EHAILING_READINESS.md) before planning any launch.
 
 ## Road previews and directions
 
 Place search currently uses Photon and route previews use OSRM. Search and route coordinates are sent to those services, along with ordinary network metadata. Use public meeting points only. The providers are public services; review their terms, availability, and attribution requirements before any wider deployment, and select an institution-approved provider with suitable limits for a real pilot.
 
-The route shown in SmartRide is a preview, not turn-by-turn guidance or live traffic. During the driver demo, **Open pickup directions** and **Open destination directions** create a Google Maps directions link. Google Maps may open in the browser or its app. Google receives the destination coordinates. The driver should follow the navigation app’s directions.
+The route shown in SmartRide is a planning preview, not turn-by-turn guidance or live traffic. Place search and route coordinates are sent to the selected providers. Obtain an approved commercial mapping provider and review its terms, data processing, reliability, and attribution before any operational launch.
 
 ## Run
 
@@ -75,6 +52,8 @@ Supabase docs: https://supabase.com/docs/guides/getting-started/quickstarts/reac
 
 The Supabase SDK manages access/refresh tokens; no passwords are kept in application database tables. The public browser key is not privileged; RLS is the security boundary. Account enrollment verification, privacy notice, retention/erasure workflow, restricted email delivery, rule auditing and transport approvals remain launch prerequisites. The client fare estimate is not trusted for operational billing, which is not implemented.
 
-## Before publishing
+## Release status
 
-Real ride matching, eligible/approved drivers, live GPS tracking, notifications, payments and operational backend remain future work. Complete privacy and compliance reviews, security tests, abuse monitoring, support contacts and device testing first. Do not expose demo data or misrepresent saved plans as bookings. Keep the existing GitHub Pages deployment on main until reviewed and authorized. Build variables must be supplied at build time; never commit secret credentials.
+This repository is a journey planner and development foundation, not an operating e-hailing platform. Real dispatch, driver/vehicle eligibility checks, payments, safety support, privacy operations, and APAD operating authorization are not implemented. Keep ride booking and driver onboarding unavailable until every required gate in [the production readiness checklist](docs/REAL_EHAILING_READINESS.md) is evidenced and reviewed.
+
+The project uses a browser publishable key only. Never commit secret keys, service-role credentials, database passwords, or personal access tokens. Build variables are included in browser output and must never contain server secrets.
