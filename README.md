@@ -1,8 +1,8 @@
-# UiTM SmartRide V2.3 — Supabase campus journey-planning pilot
+# UiTM SmartRide V2.4 — campus journey-planning pilot
 
-Mobile-friendly React/Vite campus journey planner with Supabase Auth and PostgreSQL. The earlier prototype remains on main. This branch replaces hardcoded accounts with email/password authentication, email confirmation, private student profiles, password reset, and personal journey plans. Without backend configuration the public planner still runs.
+Mobile-friendly React/Vite planner with Supabase Auth, private saved plans, campus fare estimates, road-route previews, and a two-phone ride-navigation demo. Without Supabase account configuration, the public planner can still run.
 
-**Not a live ride-booking service.** Campus presets remain illustrative. Road mode uses provider road distance and estimated duration when configured; neither mode is live navigation or a transport quote. Saving a plan does not dispatch any vehicle or reserve or pay for a ride. A self-reported matric number and verified email are not proof of current university enrollment. Obtain university authorization and confirm the approved email domain before any student pilot.
+**This is not a real e-hailing service.** Campus and road fares are illustrative. A route preview is not turn-by-turn navigation; the driver demo can open Google Maps for directions. Saving a plan does not dispatch a vehicle, reserve a ride, or collect payment. A confirmed university email and self-reported matric number do not prove enrollment or driver eligibility. Obtain university authorization and independently verify drivers before any student pilot.
 
 ## Upgrade an existing V2.3 project to V2.4
 
@@ -17,41 +17,37 @@ Use invented test credentials unless the university has approved collecting real
 
 1. Download V2.3 into a separate directory. Privately copy your existing `.env.local` next to the new package.json (never commit it). Run `npm ci` and `npm run dev` (Windows PowerShell: `npm.cmd ci`, `npm.cmd run dev`).
 2. In the existing Supabase project's SQL Editor, run **only** `supabase/migrations/003_road_journeys.sql`. It also includes the V2.2 edit migration. Do not rerun schema.sql. It creates a separate owner-only road_journey_plans table and retains profiles and all existing preset plans. It is rerunnable. Retest two authorized accounts and denied access before use with students.
-3. In Explore choose **Road route** (new) or **Campus presets** (existing). Road mode requires an approved Geoapify project key. Campus presets continue to work without it.
+3. In Explore choose **Road route** or **Campus presets**. Road mode currently uses public Photon place search and OSRM route previews; it does not need a Geoapify key. Campus presets continue to work without a map service.
 4. In road mode, search two public places, choose actual geocoding results, then calculate the route. Search results are limited to an approximate Shah Alam / nearby Klang Valley pilot rectangle (latitude 2.85–3.35, longitude 101.25–101.90), and routes up to 100 km. No live location permission is requested. Changing or swapping endpoints clears the previous route and requires a new calculation.
 5. Confirm the displayed road distance, time estimate, and illustrative fare (RM3 plus RM1/km; divide by the number of travellers for shared plans). The Road route mode uses actual provider road-route distance, not fixed campus fares. Save, edit/recalculate, or remove road journeys in My plans under Saved road journeys. Preset plans remain under their own heading. No booking or payment occurs.
 
-## Live pickup tracking (demo)
+## Live ride navigation (private demo only)
 
-Two phones, one as the rider and one as the driver. No SQL: it uses Supabase Realtime Broadcast and Presence, and nothing is stored.
+The two-phone flow is explicitly disabled by default. It uses Supabase Realtime Broadcast and Presence; no ride record is stored. Channels are public and are not an authorization boundary. Use only fictional names and locations in a private test. Do not enable this for real riders.
 
-1. Rider: Explore, Road route, pick two places, Calculate, then **Request a driver**.
-2. Driver: open the **Driver** tab. The request appears. Tap **Accept** and allow location. The driver should keep the screen open.
-3. The rider sees the driver's marker move, plus distance and a rough ETA. The driver taps **I've arrived at pickup** when there.
-
-**No Supabase dashboard access?** You only need the project URL and publishable key (they are public by design, so a teammate can send them). Put them in `.env.local` with `VITE_STUDENT_EMAIL_DOMAIN=demo.test` and `VITE_LIVE_DEMO=true`; in demo mode nobody signs in and each person types a first name. Or create your own free Supabase project and use its URL and key.
-
-Phone GPS only works on HTTPS (the GitHub Pages site is fine; `http://192.168.x.x` is not). Any signed-in student can open the Driver tab: there is no driver role or approval yet. Channels are public, so add private channels and a driver role before a real pilot. Keep the app open on both phones, because a closed tab ends the ride.
-
-## Connect road routing (optional)
-
-Ask the project owner/authorized supervisor to create or supply a restricted Geoapify browser key. Consult the provider's eligibility, terms, privacy policy, usage limits and project approval. No paid upgrade is needed for a small development pilot; verify limits before use. The app does not create any provider account for you.
-
-Add a fourth line to your existing `.env.local`:
+For a controlled test, put these settings in your private `.env.local` beside package.json, along with the Supabase URL, publishable key, and a valid `VITE_STUDENT_EMAIL_DOMAIN` value:
 
 ```dotenv
-VITE_GEOAPIFY_KEY=your_approved_browser_key
+VITE_LIVE_DEMO=true
+VITE_LIVE_RIDES_ENABLED=true
 ```
 
-Restrict the key to approved localhost and deployment origins/referrers in the provider dashboard, keep it out of Git and screenshots, and restart Vite. Vite variables are included in browser code: this must be a restricted browser key, not a secret/server key. If not configured or a request fails, no road estimate is invented. The previous campus preset mode remains available. Use the correct localhost port in the provider settings.
+Restart Vite after changing settings. Both settings must be true. Keep `VITE_LIVE_RIDES_ENABLED=false` in public builds.
 
-Geoapify geocoding and routing requests happen only when the user chooses Search or Calculate. The service sees submitted public location queries, route coordinates, and normal network metadata, but receives no student ID, email, password, or Supabase token from this app. Avoid sensitive/private addresses; get the institution's privacy approval before a pilot. Only explicitly saved road plans store labels, coordinates, distance and estimated duration in the owner's RLS-protected Supabase table. No location history, precise device GPS tracking or driver matching is included. Maps load Geoapify/OpenStreetMap raster tiles and plot the returned route using Leaflet. Travel time is an estimate, not live traffic or turn-by-turn navigation. Client estimates are editable/untrusted and never used for charging.
+1. Rider: Explore → Road route, select two public places, calculate, review the route, then choose **Request demo driver**.
+2. Driver: open **Driver → Live ride demo**, choose **Go online (demo)**, then accept the fictional request.
+3. Driver: choose **Open pickup directions** to open Google Maps, then mark arrival. Confirm the demo participant before choosing **Start demo trip**.
+4. During the trip, use **Open destination directions**. Choose **Complete demo trip** to end location sharing.
 
-Official provider docs:
-- https://apidocs.geoapify.com/docs/geocoding/
-- https://apidocs.geoapify.com/docs/routing/
-- https://apidocs.geoapify.com/docs/maps/map-tiles/
-- https://myprojects.geoapify.com/help/api-keys/
+Location permission is requested only after a demo request is accepted. GPS generally requires HTTPS; local network addresses such as `http://192.168.x.x` are not secure contexts. The rider/driver names, pickup and destination, and active driver location can be visible to other people connected to these public channels. Google Maps receives the destination coordinates when its directions link is opened. Do not use this flow with real trips, accounts, or personal information.
+
+Before a real service, replace public demo channels with private, server-authorized rides, approved-driver checks, durable ride states, and atomic ride acceptance. Add identity verification, cancellation and support operations, safety review, privacy controls, and tested incident handling first.
+
+## Road previews and directions
+
+Place search currently uses Photon and route previews use OSRM. Search and route coordinates are sent to those services, along with ordinary network metadata. Use public meeting points only. The providers are public services; review their terms, availability, and attribution requirements before any wider deployment, and select an institution-approved provider with suitable limits for a real pilot.
+
+The route shown in SmartRide is a preview, not turn-by-turn guidance or live traffic. During the driver demo, **Open pickup directions** and **Open destination directions** create a Google Maps directions link. Google Maps may open in the browser or its app. Google receives the destination coordinates. The driver should follow the navigation app’s directions.
 
 ## Run
 
