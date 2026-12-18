@@ -5,13 +5,15 @@ import {supabase,unwrap} from './supabase.js';
 import {mapConfigured,searchRoadPlaces,getRoadRoute,samePlace,roadFare,roadMessage,ROAD_TABLE,ROAD_COLUMNS,savedEndpoint} from './road.js';
 import RoadJourneyLibrary from './RoadJourneyLibrary.jsx';
 import JourneyReview from './JourneyReview.jsx';
+import AdvancePlaces from './AdvancePlaces.jsx';
+import { departureError, departureFilters, filterByDeparture, minimumDeparture } from './advancePlans.js';
 const RoadMap=lazy(()=>import('./RoadMap.jsx'));
 const rm=n=>'RM '+Number(n).toFixed(2);
 
-function RoadLocation({label,value,onChange,t,disabled}){
-  const [query,setQuery]=useState(value?.label||''),[results,setResults]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+function RoadLocation({label,value,onChange,t,disabled,initialQuery=''}){
+  const [query,setQuery]=useState(value?.label||initialQuery),[results,setResults]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const request=useRef(null);
-  useEffect(()=>{setQuery(value?.label||'');setResults([]);setError('')},[value?.label,value?.lat,value?.lon]);
+  useEffect(()=>{setQuery(value?.label||initialQuery);setResults([]);setError('')},[value?.label,value?.lat,value?.lon,initialQuery]);
   useEffect(()=>()=>request.current?.abort(),[]);
   async function search(e){
     e.preventDefault();if(busy||disabled)return;
@@ -35,7 +37,7 @@ function RoadLocation({label,value,onChange,t,disabled}){
   </div>
 }
 
-export default function RoadPlanner({t,user,approved,profile,editing,onAccount,onSaved,onCancel}){
+export default function RoadPlanner({t,user,approved,profile,editing,advance=false,initialDestination='',onAccount,onSaved,onCancel}){
 
   const [pickup,setPickup]=useState(()=>editing?savedEndpoint(editing,'pickup'):null),[destination,setDestination]=useState(()=>editing?savedEndpoint(editing,'destination'):null);
   const [route,setRoute]=useState(null),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[reviewOpen,setReviewOpen]=useState(false);
@@ -45,6 +47,7 @@ export default function RoadPlanner({t,user,approved,profile,editing,onAccount,o
   const select=(setter,value)=>{setter(value);setRoute(null);setError('');setReviewOpen(false)};
   const valid=pickup&&destination&&!samePlace(pickup,destination);
   const quote=route?roadFare(route.distanceM,shared?pax:1):null;
+  const dateError=departureError(departure,{required:advance});
   async function calculate(){
     if(!valid||busy||saving)return;setRoute(null);setError('');setBusy(true);setReviewOpen(false);
     const controller=new AbortController();request.current?.abort();request.current=controller;
@@ -54,6 +57,7 @@ export default function RoadPlanner({t,user,approved,profile,editing,onAccount,o
   }
   async function save(){
     if(!route||!valid||saving||busy)return;
+    const invalidDate=departureError(departure,{required:advance});if(invalidDate){setError(invalidDate);return}
     if(!approved||!profile){onAccount();return}
     const owner=user.id;
     setSaving(true);setError('');
@@ -68,19 +72,20 @@ export default function RoadPlanner({t,user,approved,profile,editing,onAccount,o
   if(!mapConfigured)return <section className="panel road-unconfigured"><Route size={34}/><h2>{t('Road routing is not configured.')}</h2><p>{t('Road routing is unavailable. Campus presets are still available.')}</p></section>;
   return <><div className="road-privacy">{t('Search public meeting points only. Search terms are sent to Photon, selected route coordinates to OSRM, and map tile requests to OpenFreeMap. SmartRide does not use your live location.')}</div><div className="planner-grid road-grid">
     <section className="panel planner road-panel">
-      <h2>{t(editing?'Edit road journey':'Plan a road journey')}</h2>
+      <h2>{t(editing?'Edit road journey':advance?'Plan an advance journey':'Plan a road journey')}</h2>
       <RoadLocation label="Pickup" value={pickup} onChange={v=>select(setPickup,v)} t={t} disabled={busy||saving}/>
       <button type="button" className="secondary road-swap" disabled={!pickup||!destination||busy||saving} onClick={()=>{setPickup(destination);setDestination(pickup);setRoute(null);setError('');setReviewOpen(false)}}><ArrowLeftRight size={17}/>{t('Swap pickup and destination')}</button>
-      <RoadLocation label="Destination" value={destination} onChange={v=>select(setDestination,v)} t={t} disabled={busy||saving}/>
+      <RoadLocation label="Destination" initialQuery={initialDestination} value={destination} onChange={v=>select(setDestination,v)} t={t} disabled={busy||saving}/>
       {pickup&&destination&&!valid&&<p className="road-error">{t('Choose a different destination.')}</p>}
       <button type="button" className="primary" disabled={!valid||busy||saving} onClick={calculate}><Route size={18}/>{t(busy?'Calculating road route…':'Calculate road route')}</button>
       <div className="ride-options"><button type="button" className={!shared?'ride-option selected':'ride-option'} onClick={()=>setShared(false)} disabled={saving}><CarFront/><strong>{t('Private')}</strong><small>{t('Individual trip')}</small></button><button type="button" className={shared?'ride-option selected':'ride-option'} onClick={()=>setShared(true)} disabled={saving}><Users/><strong>{t('Shared')}</strong><small>{t('Split estimate')}</small></button></div>
       {shared&&<label className="field"><span>{t('Travellers sharing the cost')}</span><select value={pax} onChange={e=>setPax(Number(e.target.value))} disabled={saving}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></label>}
-      <label className="field"><span>{t('Departure (optional)')}</span><input type="datetime-local" value={departure} disabled={saving} onChange={e=>setDeparture(e.target.value)}/></label>
+      <label className="field"><span>{t(advance?'Departure (Malaysia time)':'Departure (optional, Malaysia time)')}</span><input type="datetime-local" value={departure} min={minimumDeparture()} required={advance} disabled={saving} onChange={e=>setDeparture(e.target.value)}/></label>
+      {dateError&&<p className="fine-print">{t(dateError)}</p>}
       {error&&<div className="notice error" role="status">{t(error)}</div>}
       <div className="fare"><div><small>{t(shared?'Estimated per person':'Estimated trip fare')}</small><strong>{quote?rm(quote.perPerson):'—'}</strong></div><Wallet size={25}/></div>
       {quote&&shared&&<p className="fine-print">{t('Total estimated trip fare')}: {rm(quote.total)}</p>}
-      <button className="primary" type="button" disabled={!route||!valid||saving||busy} onClick={()=>{setError('');setReviewOpen(true)}}>{t('Review journey')}<ArrowRight size={18}/></button>
+      <button className="primary" type="button" disabled={!route||!valid||saving||busy||!!dateError} onClick={()=>{const invalidDate=departureError(departure,{required:advance});if(invalidDate){setError(invalidDate);return}setError('');setReviewOpen(true)}}>{t('Review journey')}<ArrowRight size={18}/></button>
       {reviewOpen&&route&&valid&&<JourneyReview t={t} pickup={pickup} destination={destination} route={route} shared={shared} passengers={pax} departure={departure} editing={!!editing} canSave={!!(approved&&profile)} saving={saving} error={error} onBack={()=>setReviewOpen(false)} onSave={save}/>}
       {editing&&<button type="button" className="secondary" disabled={saving} onClick={onCancel}>{t('Cancel editing')}</button>}
       <p className="fine-print">{t('Estimate: RM3 base + RM1 per road km. No live traffic guarantee, actual quote, booking or payment.')}</p>
@@ -92,7 +97,7 @@ export default function RoadPlanner({t,user,approved,profile,editing,onAccount,o
   </div></>
 }
 
-export function RoadPlans({t,user,revision,onEdit}){
+export function RoadPlans({t,user,revision,onEdit,dateFilter='all',onDateFilter,onPlanAhead}){
   const [plans,setPlans]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[confirm,setConfirm]=useState(null),[busy,setBusy]=useState(false),[localRevision,refresh]=useState(0);
   const live=useRef(true);
   useEffect(()=>{live.current=true;return()=>{live.current=false}},[]);
@@ -109,8 +114,9 @@ export function RoadPlans({t,user,revision,onEdit}){
     catch{if(live.current)setError('Plan was not removed. Refresh and retry.')}
     finally{if(live.current)setBusy(false)}
   }
-  return <section className="road-plans"><div className="section-head"><div><h2>{t('Saved road journeys')}</h2><p>{t('Road-distance estimates saved to your account.')}</p></div><button className="secondary" onClick={()=>refresh(n=>n+1)} disabled={loading||busy}>{t('Refresh')}</button></div>
+  const shown=filterByDeparture(plans,dateFilter);
+  return <><AdvancePlaces t={t} user={user} plans={plans} plansLoading={loading} revision={revision} onPlanAhead={onPlanAhead}/><section className="road-plans"><div className="section-head"><div><h2>{t('Scheduled and saved journeys')}</h2><p>{t('Filter all saved plans by departure date. Past plans are not completed rides.')}</p></div></div><div className="filter-row advance-date-filters" aria-label={t('Filter by departure date')}>{departureFilters.map(([value,label])=><button type="button" key={value} className={dateFilter===value?'filter active':'filter'} aria-pressed={dateFilter===value} onClick={()=>{onDateFilter(value);setConfirm(null)}}>{t(label)}</button>)}</div><div className="section-head"><div><h2>{t('Saved road journeys')}</h2><p>{t('Road-distance estimates saved to your account.')}</p></div><button className="secondary" onClick={()=>refresh(n=>n+1)} disabled={loading||busy}>{t('Refresh')}</button></div>
     {error&&<div className="notice" role="status">{t(error)}</div>}
-    {loading?<p role="status">{t('Loading saved plans…')}</p>:!plans.length?<div className="panel"><p>{t('No road journeys saved yet.')}</p></div>:<RoadJourneyLibrary plans={plans} t={t} busy={busy} confirm={confirm} canEdit={mapConfigured} onEdit={onEdit} onConfirm={setConfirm} onRemove={remove}/>}
-  </section>
+    {loading?<p role="status">{t('Loading saved plans…')}</p>:!shown.length?<div className="panel"><p>{t(plans.length?'No plans match this filter.':'No road journeys saved yet.')}</p></div>:<RoadJourneyLibrary key={dateFilter} initialSort={dateFilter==='upcoming'?'departure':'newest'} plans={shown} t={t} busy={busy} confirm={confirm} canEdit={mapConfigured} onEdit={onEdit} onConfirm={setConfirm} onRemove={remove}/>}
+  </section></>
 }
