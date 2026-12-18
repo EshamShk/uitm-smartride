@@ -49,6 +49,10 @@ Place search currently uses Photon and route previews use OSRM. Search and route
 
 The route shown in SmartRide is a preview, not turn-by-turn guidance or live traffic. During the driver demo, **Open pickup directions** and **Open destination directions** create a Google Maps directions link. Google Maps may open in the browser or its app. Google receives the destination coordinates. The driver should follow the navigation app’s directions.
 
+## Saved road journey library
+
+In My plans, search saved road journeys by pickup or destination, filter by journey type, and sort by newest, shortest distance or lowest personal fare estimate. The summary shows the count, distance and estimated personal cost of visible saved plans, not actual spending or confirmed bookings. Search and filtering are local to the signed-in account; no database migration or new personal data is required. Existing edit and remove actions are retained.
+
 ## Run
 
 ```sh
