@@ -106,5 +106,21 @@ export const ms = {
   "Passenger capacity must be between 1 and 6.":"Kapasiti penumpang mestilah antara 1 hingga 6.",
   "Enter a valid eVP reference.":"Masukkan rujukan eVP yang sah.",
   "eVP expiry must be today or later.":"Tarikh tamat eVP mesti hari ini atau selepasnya.",
-  "Insurance expiry must be today or later.":"Tarikh tamat insurans mesti hari ini atau selepasnya."
+  "Insurance expiry must be today or later.":"Tarikh tamat insurans mesti hari ini atau selepasnya.",
+  "Summary of shown plans":"Ringkasan pelan yang dipaparkan",
+  "Matching plans":"Pelan sepadan",
+  "Planned distance":"Jarak dirancang",
+  "Estimated personal cost":"Anggaran kos sendiri",
+  "Totals are for the shown saved plans, not actual spending or confirmed bookings.":"Jumlah ini berdasarkan pelan disimpan yang dipaparkan, bukan perbelanjaan sebenar atau tempahan disahkan.",
+  "Search saved road journeys":"Cari perjalanan jalan raya yang disimpan",
+  "Search pickup or destination":"Cari lokasi jemputan atau destinasi",
+  "Ride type":"Jenis perjalanan",
+  "Sort by":"Isih mengikut",
+  "Newest saved":"Terbaharu disimpan",
+  "Shortest distance":"Jarak terpendek",
+  "Lowest personal estimate":"Anggaran kos sendiri terendah",
+  "Clear filters":"Kosongkan tapisan",
+  "saved road journeys":"perjalanan jalan raya disimpan",
+  "travellers":"penumpang",
+  "No plans match your search.":"Tiada pelan sepadan dengan carian anda."
 };
