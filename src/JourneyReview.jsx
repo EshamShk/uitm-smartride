@@ -39,14 +39,16 @@ export default function JourneyReview({ t, pickup, destination, route, shared, p
       <section className="review-price" aria-label={t('Estimated fare breakdown')}>
         <h3><Wallet size={19}/>{t('Estimated fare breakdown')}</h3>
         <dl><div><dt>{t('Base estimate')}</dt><dd>{rm(review.baseFare)}</dd></div><div><dt>{t('Road distance estimate')}</dt><dd>{rm(review.distanceFare)}</dd></div><div><dt>{t('Total estimated trip fare')}</dt><dd>{rm(review.total)}</dd></div></dl>
-        <div className="review-total"><span>{t('Estimated personal cost')}{shared && <small>{t('Split among travellers')}</small>}</span><strong>{rm(review.personalEstimate)}</strong></div>
       </section>
       <p className="fine-print">{t('Saving creates a private journey plan, not a booking or payment. No driver is requested.')}</p>
       {error && <div className="notice error" role="alert">{t(error)}</div>}
     </div>
-    <footer className="review-actions">
-      <button type="button" className="primary" disabled={saving} onClick={onSave}><Bookmark size={18}/>{t(saving ? 'Saving…' : !canSave ? 'Sign in to save plan' : editing ? 'Update journey plan' : 'Save to My plans')}<ArrowRight size={17}/></button>
-      <button type="button" className="secondary" disabled={saving} onClick={onBack}>{t('Back to planner')}</button>
-    </footer>
+    <div className="review-actions">
+      <div className="review-total"><span>{t('Estimated personal cost')}{shared && <small>{t('Split among travellers')}</small>}</span><strong>{rm(review.personalEstimate)}</strong></div>
+      <div className="review-action-buttons">
+        <button type="button" className="secondary" disabled={saving} onClick={onBack}>{t('Back to planner')}</button>
+        <button type="button" className="primary" disabled={saving} onClick={onSave}><Bookmark size={18}/>{t(saving ? 'Saving…' : !canSave ? 'Sign in to save plan' : editing ? 'Update journey plan' : 'Save to My plans')}<ArrowRight size={17}/></button>
+      </div>
+    </div>
   </dialog>;
 }
