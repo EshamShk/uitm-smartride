@@ -21,7 +21,7 @@ These are useful foundations for journey planning. They do not implement a trans
 
 - The existing main branch ride implementation uses browser-to-browser Supabase Realtime Broadcast and Presence. Ride state exists in page memory, public channels are not an authorization boundary, and an accept is not protected by a database transaction. A dropped or reloaded page can lose the workflow. The review branch removes that path from the app.
 - There is no durable ride table, quote record, dispatch queue, server-side transition API, payment ledger, webhook handler, or operations console.
-- Driver application fields are declarations and identifiers, not independently verified credentials. The form has collected contact and vehicle/licence information, but there is no complete administrator review or approved-driver authorization workflow. The review branch disables the intake UI.
+- Driver application fields are declarations and identifiers, not independently verified credentials. The form has collected contact and vehicle/licence information, but there is no complete administrator review or approved-driver authorization workflow. The review branch disables the intake UI. If migration 004 was already applied to a Supabase project, hiding the form does not revoke its Data API grants; the project owner must review and restrict those grants with a reviewed migration and a data-retention decision.
 - Student email confirmation and a self-reported matric number do not verify current enrollment, identity, driver eligibility, or vehicle eligibility.
 - Fares are calculated by the browser for planning. They are not a trusted quote and must never be charged as-is.
 - Campus preset positions are schematic. They are not valid coordinates for dispatch or navigation.
