@@ -70,3 +70,19 @@
 .journey-actions{justify-content:flex-end}.journey-actions .secondary{font-size:12px;min-height:40px;padding:8px 12px}
 @media(max-width:900px){.journey-library-controls{grid-template-columns:1fr 1fr}.journey-library-controls .field:first-child{grid-column:1/-1}.journey-clear{grid-column:1/-1}}
 @media(max-width:500px){.journey-library-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.journey-stat{padding:12px}.journey-stat.budget{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:5px 12px}.journey-stat.budget svg{grid-row:1/3}.journey-stat.budget strong{grid-column:2}.journey-library-controls{padding:12px;gap:9px}.journey-card{padding:14px}.journey-card-list{grid-template-columns:minmax(0,1fr)}.journey-actions .secondary{flex:1}}
+
+/* Road journey review: a private planning confirmation, not a booking. */
+.journey-review{width:min(580px,calc(100% - 32px));max-height:min(90dvh,820px);padding:0;margin:auto;border:1px solid var(--border);border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 26px 85px #160e3460;overflow:auto;overscroll-behavior:contain}
+.journey-review::backdrop{background:#130d23a8;backdrop-filter:blur(3px)}
+.review-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:22px 22px 18px;border-bottom:1px solid var(--border)}
+.review-header h2{font-size:25px;letter-spacing:-.9px}.review-header p{font-size:13px;margin-top:5px}.review-header .icon-button{flex-shrink:0}
+.review-body{display:grid;gap:16px;padding:20px 22px}.review-endpoints{padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:13px}
+.review-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.review-metrics>div{padding:13px;border:1px solid var(--border);border-radius:13px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.review-metrics svg,.review-departure svg,.review-price h3 svg{color:var(--purple)}.review-metrics strong{font-size:16px;overflow-wrap:anywhere}.review-metrics small,.review-departure small{font-size:11px;color:var(--muted)}
+.review-departure{display:flex;align-items:center;gap:10px;padding:11px 0}.review-departure span{display:grid;gap:4px}.review-departure strong{font-size:13px}
+.review-price{padding:15px;border:1px solid var(--border);border-radius:14px;display:grid;gap:12px}.review-price h3{display:flex;gap:8px;align-items:center;font-size:16px}
+.review-price dl{display:grid;gap:10px;margin:0}.review-price dl>div{display:flex;justify-content:space-between;gap:12px;font-size:13px}.review-price dt{color:var(--muted)}.review-price dd{margin:0;text-align:right;font-weight:700;white-space:nowrap}
+.review-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;background:var(--soft);border-radius:11px;color:var(--purple);font-size:13px;font-weight:750}.review-total span{min-width:0}.review-total small{display:block;color:var(--muted);font-weight:400;margin-top:5px}.review-total strong{font-size:23px;letter-spacing:-.5px;white-space:nowrap}
+.review-actions{position:sticky;bottom:0;display:grid;gap:8px;padding:16px 22px;margin:0;background:var(--card);border-top:1px solid var(--border);z-index:1}.review-actions .primary,.review-actions .secondary{width:100%}
+@media(max-width:600px){.journey-review{width:100%;max-width:none;max-height:94dvh;margin:auto 0 0;border-radius:23px 23px 0 0}.review-header{padding:17px 15px 14px}.review-body{padding:15px;gap:12px}.review-metrics>div{padding:10px 8px}.review-metrics strong{font-size:15px}.review-total strong{font-size:19px}.review-actions{padding:12px 15px max(14px,env(safe-area-inset-bottom))}}
