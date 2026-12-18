@@ -1,9 +1,10 @@
 import React,{useEffect,useRef,useState,Suspense,lazy} from 'react';
-import {ArrowLeftRight,ArrowRight,CarFront,Clock3,MapPin,Search,Users,Wallet,Route,Trash2,PencilLine} from 'lucide-react';
+import {ArrowLeftRight,ArrowRight,CarFront,Clock3,MapPin,Search,Users,Wallet,Route} from 'lucide-react';
 import {places} from './places.js';
 import {supabase,unwrap} from './supabase.js';
 import {isLive,DEMO,canLive} from './Live.jsx';
 import {mapConfigured,searchRoadPlaces,getRoadRoute,samePlace,roadFare,roadMessage,ROAD_TABLE,ROAD_COLUMNS,savedEndpoint} from './road.js';
+import RoadJourneyLibrary from './RoadJourneyLibrary.jsx';
 const RoadMap=lazy(()=>import('./RoadMap.jsx'));
 const rm=n=>'RM '+Number(n).toFixed(2);
 
@@ -110,6 +111,6 @@ export function RoadPlans({t,user,revision,onEdit}){
   }
   return <section className="road-plans"><div className="section-head"><div><h2>{t('Saved road journeys')}</h2><p>{t('Road-distance estimates saved to your account.')}</p></div><button className="secondary" onClick={()=>refresh(n=>n+1)} disabled={loading||busy}>{t('Refresh')}</button></div>
     {error&&<div className="notice" role="status">{t(error)}</div>}
-    {loading?<p role="status">{t('Loading saved plans…')}</p>:!plans.length?<div className="panel"><p>{t('No road journeys saved yet.')}</p></div>:<div className="plan-list">{plans.map(p=>{const fare=roadFare(p.distance_m,p.passengers);return <article key={p.id} className="panel plan road-saved"><div className="section-icon"><Route/></div><div><h3>{p.pickup_label} → {p.destination_label}</h3><p>{(p.distance_m/1000).toFixed(2)} km · {Math.max(1,Math.round(p.duration_s/60))} min · {rm(fare.perPerson)}{p.ride_type==='shared'?' / '+t('person'):''}</p><p>{p.departure?p.departure.replace('T',' '):t('Flexible departure')}</p></div>{confirm===p.id?<div className="remove-confirm"><small>{t('Remove this saved plan?')}</small><div className="plan-actions"><button className="secondary" disabled={busy} onClick={()=>setConfirm(null)}>{t('Cancel')}</button><button className="danger-button" disabled={busy} onClick={()=>remove(p.id)}>{t('Confirm remove')}</button></div></div>:<div className="plan-actions"><button className="secondary" disabled={busy||!mapConfigured} onClick={()=>onEdit(p)}><PencilLine size={16}/>{t('Edit')}</button><button className="secondary" disabled={busy} onClick={()=>setConfirm(p.id)}><Trash2 size={16}/>{t('Remove')}</button></div>}</article>})}</div>}
+    {loading?<p role="status">{t('Loading saved plans…')}</p>:!plans.length?<div className="panel"><p>{t('No road journeys saved yet.')}</p></div>:<RoadJourneyLibrary plans={plans} t={t} busy={busy} confirm={confirm} canEdit={mapConfigured} onEdit={onEdit} onConfirm={setConfirm} onRemove={remove}/>}
   </section>
 }
