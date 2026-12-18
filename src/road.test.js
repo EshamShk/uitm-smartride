@@ -27,7 +27,7 @@ test('search uses Photon with only the submitted public place query',async()=>{
     assert.equal(url.hostname,'photon.komoot.io');assert.equal(url.pathname,'/api/');
     assert.equal(url.searchParams.get('q'),'Public stop A');
     assert.ok(url.searchParams.has('bbox'));assert.equal(url.searchParams.has('user'),false);
-    return {ok:true,json:async()=>({features:[point('A',3.07,101.52)]})};
+    return {ok:true,json:async()=>({features:[{properties:{name:'A',countrycode:'my'},geometry:{type:'Point',coordinates:[101.52,3.07]}}]})};
   }});
   assert.equal(result.length,1);
 });
