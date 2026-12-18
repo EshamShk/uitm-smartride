@@ -34,7 +34,7 @@ VITE_LIVE_RIDES_ENABLED=true
 
 Restart Vite after changing settings. Both settings must be true. Keep `VITE_LIVE_RIDES_ENABLED=false` in public builds.
 
-1. Rider: Explore → Road route, select two public places, calculate, review the route, then choose **Request demo driver**.
+1. Rider: Explore → Road route, select two public places, then choose **Request demo driver** to start waiting immediately. Calculating the route first is optional and only needed to preview its estimated fare and time.
 2. Driver: open **Driver → Live ride demo**, choose **Go online (demo)**, then accept the fictional request.
 3. Driver: choose **Open pickup directions** to open Google Maps, then mark arrival. Confirm the demo participant before choosing **Start demo trip**.
 4. During the trip, use **Open destination directions**. Choose **Complete demo trip** to end location sharing.
