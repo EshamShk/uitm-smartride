@@ -122,5 +122,15 @@ export const ms = {
   "Clear filters":"Kosongkan tapisan",
   "saved road journeys":"perjalanan jalan raya disimpan",
   "travellers":"penumpang",
-  "No plans match your search.":"Tiada pelan sepadan dengan carian anda."
+  "No plans match your search.":"Tiada pelan sepadan dengan carian anda.",
+  "Review journey":"Semak perjalanan",
+  "Review your journey":"Semak perjalanan anda",
+  "Check the route and estimated costs before saving.":"Semak laluan dan anggaran kos sebelum menyimpan.",
+  "Back to planner":"Kembali ke perancang",
+  "Estimated fare breakdown":"Pecahan anggaran tambang",
+  "Base estimate":"Anggaran asas",
+  "Road distance estimate":"Anggaran kos jarak jalan raya",
+  "Split among travellers":"Dikongsi antara penumpang",
+  "Saving creates a private journey plan, not a booking or payment. No driver is requested.":"Menyimpan mencipta pelan perjalanan peribadi, bukan tempahan atau pembayaran. Tiada permintaan pemandu dibuat.",
+  "Save to My plans":"Simpan ke Pelan saya"
 };
