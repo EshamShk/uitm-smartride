@@ -14,6 +14,12 @@ The current app does not expose driver applications or ride booking. Do not appl
 4. In road mode, search two public places, choose actual geocoding results, then calculate the route. Search results are limited to an approximate Shah Alam / nearby Klang Valley pilot rectangle (latitude 2.85–3.35, longitude 101.25–101.90), and routes up to 100 km. No live location permission is requested. Changing or swapping endpoints clears the previous route and requires a new calculation.
 5. Confirm the displayed road distance, time estimate, and illustrative fare (RM3 plus RM1/km; divide by the number of travellers for shared plans). The Road route mode uses actual provider road-route distance, not fixed campus fares. Save, edit/recalculate, or remove road journeys in My plans under Saved road journeys. Preset plans remain under their own heading. No booking or payment occurs.
 
+## Journey review and saved road journey library
+
+After calculating a road route, select **Review journey**. Review the endpoints, estimated road distance and travel time, departure, and illustrative fare breakdown. Return to the planner to make changes or save the private plan. The review does not request a driver or initiate a payment.
+
+In **My plans → Saved road journeys**, search pickup and destination labels, filter private/shared plans, and sort by most recently saved, shortest road distance or lowest personal estimate. Summary values reflect the currently shown plans, not actual spending or confirmed trips. Existing saved plans can still be edited or removed. This update uses the existing road journey table and requires no new database migration.
+
 ## Ride bookings and driver onboarding
 
 Both features are currently unavailable in the app. The previous browser-to-browser ride path has been removed. There is no authoritative ride database, dispatch service, verified driver/vehicle registry, payment processing, private ride access, or operational safety system in this repository.
