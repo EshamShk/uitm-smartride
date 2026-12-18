@@ -233,3 +233,26 @@ export function roadMessage(error) {
     }[error?.message] || 'Could not contact the map service. Try again.'
   );
 }
+
+// --- live pickup tracking helpers (pure, tested in live.test.js) ---
+export function validPos(p) {
+  return (
+    !!p &&
+    Number.isFinite(p.lat) &&
+    Number.isFinite(p.lon) &&
+    Math.abs(p.lat) <= 90 &&
+    Math.abs(p.lon) <= 180
+  );
+}
+
+// Straight-line (haversine) distance in metres.
+export function distanceM(a, b) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
+  return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)));
+}
+
+// shortcut: straight line at 25 km/h, not road-based; upgrade to an OSRM driver->pickup call if ETAs feel off.
+export const etaMin = (m) => Math.max(1, Math.round(m / 1000 / 25 * 60));

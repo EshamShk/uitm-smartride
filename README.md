@@ -12,6 +12,18 @@ Mobile-friendly React/Vite campus journey planner with Supabase Auth and Postgre
 4. In road mode, search two public places, choose actual geocoding results, then calculate the route. Search results are limited to an approximate Shah Alam / nearby Klang Valley pilot rectangle (latitude 2.85–3.35, longitude 101.25–101.90), and routes up to 100 km. No live location permission is requested. Changing or swapping endpoints clears the previous route and requires a new calculation.
 5. Confirm the displayed road distance, time estimate, and illustrative fare (RM3 plus RM1/km; divide by the number of travellers for shared plans). The Road route mode uses actual provider road-route distance, not fixed campus fares. Save, edit/recalculate, or remove road journeys in My plans under Saved road journeys. Preset plans remain under their own heading. No booking or payment occurs.
 
+## Live pickup tracking (demo)
+
+Two phones, one as the rider and one as the driver. No SQL: it uses Supabase Realtime Broadcast and Presence, and nothing is stored.
+
+1. Rider: Explore, Road route, pick two places, Calculate, then **Request a driver**.
+2. Driver: open the **Driver** tab. The request appears. Tap **Accept** and allow location. The driver should keep the screen open.
+3. The rider sees the driver's marker move, plus distance and a rough ETA. The driver taps **I've arrived at pickup** when there.
+
+**No Supabase dashboard access?** You only need the project URL and publishable key (they are public by design, so a teammate can send them). Put them in `.env.local` with `VITE_STUDENT_EMAIL_DOMAIN=demo.test` and `VITE_LIVE_DEMO=true`; in demo mode nobody signs in and each person types a first name. Or create your own free Supabase project and use its URL and key.
+
+Phone GPS only works on HTTPS (the GitHub Pages site is fine; `http://192.168.x.x` is not). Any signed-in student can open the Driver tab: there is no driver role or approval yet. Channels are public, so add private channels and a driver role before a real pilot. Keep the app open on both phones, because a closed tab ends the ride.
+
 ## Connect road routing (optional)
 
 Ask the project owner/authorized supervisor to create or supply a restricted Geoapify browser key. Consult the provider's eligibility, terms, privacy policy, usage limits and project approval. No paid upgrade is needed for a small development pilot; verify limits before use. The app does not create any provider account for you.

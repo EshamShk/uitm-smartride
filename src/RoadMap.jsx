@@ -67,7 +67,10 @@ const pillStyle = (active) => ({
   cursor: 'pointer',
 });
 
-export default function RoadMap({ route, pickup, destination, t }) {
+export default function RoadMap({ route, pickup, destination, driver, t }) {
+  const tRef = useRef(t);
+  tRef.current = t; // t changes on every App render; keeping it out of the effect deps stops the map being rebuilt
+  const driverMarker = useRef(null);
   const host = useRef(null);
   const mapRef = useRef(null);
   const is3DRef = useRef(false);
@@ -175,13 +178,13 @@ export default function RoadMap({ route, pickup, destination, t }) {
 
       markers.push(
         new Marker({
-          element: createPinEl(t('Pickup'), '#15803d', '#ffffff', '#15803d'),
+          element: createPinEl(tRef.current('Pickup'), '#15803d', '#ffffff', '#15803d'),
           anchor: 'bottom',
         })
           .setLngLat([pickup.lon, pickup.lat])
           .addTo(map),
         new Marker({
-          element: createPinEl(t('Destination'), '#4c1d95', '#fde047', '#c2410c'),
+          element: createPinEl(tRef.current('Destination'), '#4c1d95', '#fde047', '#c2410c'),
           anchor: 'bottom',
         })
           .setLngLat([destination.lon, destination.lat])
@@ -209,10 +212,34 @@ export default function RoadMap({ route, pickup, destination, t }) {
       disposed = true;
       resize.disconnect();
       markers.forEach((m) => m.remove());
+      driverMarker.current = null;
       map.remove();
       mapRef.current = null;
     };
-  }, [route, pickup, destination, t]);
+  }, [route, pickup, destination]);
+
+  // Live driver marker. Re-runs after the map is rebuilt because it shares the same deps.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !driver) {
+      driverMarker.current?.remove();
+      driverMarker.current = null;
+      return;
+    }
+    if (!driverMarker.current) {
+      driverMarker.current = new Marker({
+        element: createPinEl(tRef.current('Driver'), '#1d4ed8', '#ffffff', '#1d4ed8'),
+        anchor: 'bottom',
+      }).addTo(map);
+    }
+    driverMarker.current.setLngLat([driver.lon, driver.lat]);
+    // Only move the camera when the driver drifts out of view, so panning by hand still works.
+    if (!map.getBounds().contains([driver.lon, driver.lat])) {
+      const b = new LngLatBounds([driver.lon, driver.lat], [driver.lon, driver.lat]);
+      b.extend([pickup.lon, pickup.lat]);
+      map.fitBounds(b, { padding: 70, maxZoom: 16, duration: 500 });
+    }
+  }, [driver, route, pickup, destination]);
 
   useEffect(() => {
     is3DRef.current = is3D;
