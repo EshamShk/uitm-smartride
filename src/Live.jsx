@@ -116,7 +116,7 @@ export function RideStatus({ t, api }) {
 }
 
 // ---------- driver side ----------
-export function DriverDesk({ t, user, approved, profile, onAccount }) {
+export function DriverDesk({ t, user, approved, profile, onAccount, active = true }) {
   const guestId = useRef(crypto.randomUUID()), [guestName, setGuestName] = useState('');
   const uid = user?.id || guestId.current;
   const driverName = (profile?.name || guestName || 'Driver').trim().split(/\s+/)[0];
@@ -125,6 +125,8 @@ export function DriverDesk({ t, user, approved, profile, onAccount }) {
   const jobCh = useRef(null), stopGps = useRef(null);
   const ready = canLive;
   const idle = !job;
+
+  useEffect(() => { if (!active && !job) setOnline(false); }, [active, job]);
 
   const leave = useCallback(() => {
     stopGps.current?.(); stopGps.current = null;
@@ -135,7 +137,7 @@ export function DriverDesk({ t, user, approved, profile, onAccount }) {
 
   // Open requests = riders currently present in the lobby.
   useEffect(() => {
-    if (!ready || !idle || !online) return;
+    if (!active || !ready || !idle || !online) return;
     const lobby = supabase.channel(LOBBY);
     lobby.on('presence', { event: 'sync' }, () => setRequests(
       Object.values(lobby.presenceState()).flat()
@@ -145,7 +147,7 @@ export function DriverDesk({ t, user, approved, profile, onAccount }) {
           pickup: { label: String(m.pickup.label || '').slice(0, 120), lat: m.pickup.lat, lon: m.pickup.lon } }))
     )).subscribe((s) => broken(s) && setError('Could not reach the live service.'));
     return () => { supabase.removeChannel(lobby); setRequests([]); };
-  }, [ready, idle, online]);
+  }, [active, ready, idle, online]);
 
   function finish(message = '') { leave(); setJob(null); setOnline(false); setError(message); }
 
