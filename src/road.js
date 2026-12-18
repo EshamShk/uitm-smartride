@@ -246,6 +246,16 @@ export function validPos(p) {
 }
 
 // Straight-line (haversine) distance in metres.
+export function mapsDirectionsUrl(place) {
+  if (!validPos(place)) return '';
+  const url = new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('destination', `${place.lat},${place.lon}`);
+  url.searchParams.set('travelmode', 'driving');
+  url.searchParams.set('dir_action', 'navigate');
+  return url.toString();
+}
+
 export function distanceM(a, b) {
   const rad = (d) => (d * Math.PI) / 180;
   const h =
