@@ -26,6 +26,10 @@ Place search currently uses Photon and route previews use OSRM. Search and route
 
 The route shown in SmartRide is a planning preview, not turn-by-turn guidance or live traffic. Place search and route coordinates are sent to the selected providers. Obtain an approved commercial mapping provider and review its terms, data processing, reliability, and attribution before any operational launch.
 
+## Saved road journey library
+
+In My plans, search saved road journeys by pickup or destination, filter by journey type, and sort by newest, shortest distance or lowest personal fare estimate. The summary shows the count, distance and estimated personal cost of visible saved plans, not actual spending or confirmed bookings. Search and filtering are local to the signed-in account; no database migration or new personal data is required. Existing edit and remove actions are retained.
+
 ## Run
 
 ```sh
