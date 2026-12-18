@@ -5,6 +5,7 @@ import {supabase,unwrap} from './supabase.js';
 import {isLive,DEMO,canLive} from './Live.jsx';
 import {mapConfigured,searchRoadPlaces,getRoadRoute,samePlace,roadFare,roadMessage,ROAD_TABLE,ROAD_COLUMNS,savedEndpoint} from './road.js';
 import RoadJourneyLibrary from './RoadJourneyLibrary.jsx';
+import JourneyReview from './JourneyReview.jsx';
 const RoadMap=lazy(()=>import('./RoadMap.jsx'));
 const rm=n=>'RM '+Number(n).toFixed(2);
 
@@ -38,15 +39,15 @@ function RoadLocation({label,value,onChange,t,disabled}){
 export default function RoadPlanner({t,user,approved,profile,editing,ride,onRequest,onAccount,onSaved,onCancel}){
   const live=isLive(ride),[guestName,setGuestName]=useState('');
   const [pickup,setPickup]=useState(()=>editing?savedEndpoint(editing,'pickup'):null),[destination,setDestination]=useState(()=>editing?savedEndpoint(editing,'destination'):null);
-  const [route,setRoute]=useState(null),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState('');
+  const [route,setRoute]=useState(null),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[reviewOpen,setReviewOpen]=useState(false);
   const [shared,setShared]=useState(editing?.ride_type==='shared'),[pax,setPax]=useState(editing?.ride_type==='shared'?editing.passengers:2),[departure,setDeparture]=useState(editing?.departure||'');
   const request=useRef(null),active=useRef(true);
   useEffect(()=>{active.current=true;return()=>{active.current=false;request.current?.abort()}},[]);
-  const select=(setter,value)=>{setter(value);setRoute(null);setError('')};
+  const select=(setter,value)=>{setter(value);setRoute(null);setError('');setReviewOpen(false)};
   const valid=pickup&&destination&&!samePlace(pickup,destination);
   const quote=route?roadFare(route.distanceM,shared?pax:1):null;
   async function calculate(){
-    if(!valid||busy||saving)return;setRoute(null);setError('');setBusy(true);
+    if(!valid||busy||saving)return;setRoute(null);setError('');setBusy(true);setReviewOpen(false);
     const controller=new AbortController();request.current?.abort();request.current=controller;
     try{const result=await getRoadRoute(pickup,destination,{signal:controller.signal});if(active.current&&!controller.signal.aborted)setRoute(result)}
     catch(e){if(active.current&&!controller.signal.aborted)setError(roadMessage(e))}
@@ -70,7 +71,7 @@ export default function RoadPlanner({t,user,approved,profile,editing,ride,onRequ
     <section className="panel planner road-panel">
       <h2>{t(editing?'Edit road journey':'Plan a road journey')}</h2>
       <RoadLocation label="Pickup" value={pickup} onChange={v=>select(setPickup,v)} t={t} disabled={busy||saving||live}/>
-      <button type="button" className="secondary road-swap" disabled={!pickup||!destination||busy||saving||live} onClick={()=>{setPickup(destination);setDestination(pickup);setRoute(null);setError('')}}><ArrowLeftRight size={17}/>{t('Swap pickup and destination')}</button>
+      <button type="button" className="secondary road-swap" disabled={!pickup||!destination||busy||saving||live} onClick={()=>{setPickup(destination);setDestination(pickup);setRoute(null);setError('');setReviewOpen(false)}}><ArrowLeftRight size={17}/>{t('Swap pickup and destination')}</button>
       <RoadLocation label="Destination" value={destination} onChange={v=>select(setDestination,v)} t={t} disabled={busy||saving||live}/>
       {pickup&&destination&&!valid&&<p className="road-error">{t('Choose a different destination.')}</p>}
       <button type="button" className="primary" disabled={!valid||busy||saving||live} onClick={calculate}><Route size={18}/>{t(busy?'Calculating road route…':'Calculate road route')}</button>
@@ -80,7 +81,8 @@ export default function RoadPlanner({t,user,approved,profile,editing,ride,onRequ
       {error&&<div className="notice error" role="status">{t(error)}</div>}
       <div className="fare"><div><small>{t(shared?'Estimated per person':'Estimated trip fare')}</small><strong>{quote?rm(quote.perPerson):'—'}</strong></div><Wallet size={25}/></div>
       {quote&&shared&&<p className="fine-print">{t('Total estimated trip fare')}: {rm(quote.total)}</p>}
-      <button className="primary" type="button" disabled={!route||saving||busy} onClick={save}>{t(saving?'Saving…':approved&&profile?(editing?'Update journey plan':'Save journey plan'):'Sign in to save plan')}<ArrowRight size={18}/></button>
+      <button className="primary" type="button" disabled={!route||!valid||saving||busy||live} onClick={()=>{setError('');setReviewOpen(true)}}>{t('Review journey')}<ArrowRight size={18}/></button>
+      {reviewOpen&&route&&valid&&!live&&<JourneyReview t={t} pickup={pickup} destination={destination} route={route} shared={shared} passengers={pax} departure={departure} editing={!!editing} canSave={!!(approved&&profile)} saving={saving} error={error} onBack={()=>setReviewOpen(false)} onSave={save}/>}
       {valid&&canLive&&(DEMO||(approved&&profile))&&!editing&&!live&&<>{DEMO&&!profile&&<label className="field"><span>{t('Your first name (shown to the driver)')}</span><input value={guestName} maxLength={30} onChange={e=>setGuestName(e.target.value)}/></label>}<button type="button" className="primary" disabled={saving} onClick={()=>onRequest({name:(profile?.name||guestName||'Rider').trim().split(/\s+/)[0],pickup:{label:pickup.label,lat:pickup.lat,lon:pickup.lon},destination:{label:destination.label,lat:destination.lat,lon:destination.lon}})}><CarFront size={18}/>{t('Request demo driver')}</button><p className="fine-print">{t('Public demo only: names and pickup and destination coordinates may be visible to others connected to the demo. Use fictional details and places only. Nothing is stored. Select both places to request now; calculate the route first only if you want its estimated fare and travel time.')}</p></>}
       {editing&&<button type="button" className="secondary" disabled={saving} onClick={onCancel}>{t('Cancel editing')}</button>}
       <p className="fine-print">{t('Estimate: RM3 base + RM1 per road km. No live traffic guarantee, actual quote, booking or payment.')}</p>
