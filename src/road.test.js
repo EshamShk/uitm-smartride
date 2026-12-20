@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseLocations,parseRoute,roadFare,samePlace,inPilot,searchRoadPlaces,getRoadRoute,savedEndpoint,mapsDirectionsUrl} from './road.js';
+import {parseLocations,parseRoute,roadFare,samePlace,inPilot,searchRoadPlaces,getRoadRoute,savedEndpoint,mapsDirectionsUrl,compactRoadLabel} from './road.js';
 const a={label:'Public stop A',lat:3.07,lon:101.52},b={label:'Public stop B',lat:3.09,lon:101.55};
 const point=(label,lat,lon,country='my')=>({properties:{formatted:label,country_code:country},geometry:{type:'Point',coordinates:[lon,lat]}});
 const route={features:[{properties:{distance:4623,time:720},geometry:{type:'MultiLineString',coordinates:[[[101.52,3.07],[101.55,3.09]]]}}]};
@@ -59,4 +59,37 @@ test('Google Maps directions URLs use validated coordinate destinations',()=>{
 
 test('saving road journey endpoints preserves labels and numeric coordinates',()=>{
   assert.deepEqual(savedEndpoint({pickup_label:'Public stop A',pickup_lat:'3.07',pickup_lon:'101.52'},'pickup'),a);
+});
+
+test('road planner labels keep the place and street while retaining the full result', () => {
+  const address = 'UiTM Shah Alam, Federal Highway, Shah Alam, Selangor';
+  const [place] = parseLocations({ features: [point(address, a.lat, a.lon)] });
+  assert.equal(compactRoadLabel(place.label), 'UiTM Shah Alam, Federal Highway');
+  assert.equal(place.label, address);
+});
+
+test('an optional Geoapify key selects Geoapify for search and routing', async () => {
+  const key = 'test-key';
+  const locations = await searchRoadPlaces(a.label, {
+    key,
+    fetcher: async url => {
+      assert.equal(url.origin, 'https://api.geoapify.com');
+      assert.equal(url.pathname, '/v1/geocode/search');
+      assert.equal(url.searchParams.get('text'), a.label);
+      assert.equal(url.searchParams.get('apiKey'), key);
+      return { ok: true, json: async () => ({ features: [point(a.label, a.lat, a.lon)] }) };
+    },
+  });
+  assert.equal(locations[0].label, a.label);
+  const result = await getRoadRoute(a, b, {
+    key,
+    fetcher: async url => {
+      assert.equal(url.origin, 'https://api.geoapify.com');
+      assert.equal(url.pathname, '/v1/routing');
+      assert.equal(url.searchParams.get('waypoints'), '3.07,101.52|3.09,101.55');
+      assert.equal(url.searchParams.get('format'), 'geojson');
+      return { ok: true, json: async () => route };
+    },
+  });
+  assert.deepEqual(result, parseRoute(route));
 });

@@ -9,20 +9,28 @@ The current app does not expose driver applications or ride booking. Do not appl
 ## Upgrade an existing V2.1 or V2.2 project
 
 1. Download V2.3 into a separate directory. Privately copy your existing `.env.local` next to the new package.json (never commit it). Run `npm ci` and `npm run dev` (Windows PowerShell: `npm.cmd ci`, `npm.cmd run dev`).
-2. In the existing Supabase project's SQL Editor, run **only** `supabase/migrations/003_road_journeys.sql`. It also includes the V2.2 edit migration. Do not rerun schema.sql. It creates a separate owner-only road_journey_plans table and retains profiles and all existing preset plans. It is rerunnable. Retest two authorized accounts and denied access before use with students.
-3. In Explore choose **Road route** or **Campus presets**. Road mode currently uses public Photon place search and OSRM route previews; it does not need a Geoapify key. Campus presets continue to work without a map service.
+2. In the existing Supabase project's SQL Editor, apply `supabase/migrations/003_road_journeys.sql` if road plans are not set up, then apply `supabase/migrations/008_saved_road_places.sql`. These migrations retain profiles and existing plans. Leave the base schema untouched. Retest two authorized accounts and denied access before use with students.
+3. In Explore choose **Road route** or **Campus presets**. Road mode uses Photon and OSRM by default. Set `VITE_GEOAPIFY_KEY` to use Geoapify for search and route calculations. Campus presets continue to work without a map service.
 4. In road mode, search two public places, choose actual geocoding results, then calculate the route. Search results are limited to an approximate Shah Alam / nearby Klang Valley pilot rectangle (latitude 2.85–3.35, longitude 101.25–101.90), and routes up to 100 km. No live location permission is requested. Changing or swapping endpoints clears the previous route and requires a new calculation.
 5. Confirm the displayed road distance, time estimate, and illustrative fare (RM3 plus RM1/km; divide by the number of travellers for shared plans). The Road route mode uses actual provider road-route distance, not fixed campus fares. Save, edit/recalculate, or remove road journeys in My plans under Saved road journeys. Preset plans remain under their own heading. No booking or payment occurs.
+6. In **Account → Saved places**, add, edit, or remove public meeting points. These places appear as pickup and destination shortcuts in the road planner.
 
 ## Ride bookings and driver onboarding
 
-Both features are currently unavailable in the app. The previous browser-to-browser ride path has been removed. There is no authoritative ride database, dispatch service, verified driver/vehicle registry, payment processing, private ride access, or operational safety system in this repository.
+Real ride booking and driver onboarding are unavailable. The app contains an isolated simulation for paired test accounts.
 
 Do not accept real trip requests or collect real driver documents through this application. Read [the production readiness checklist](docs/REAL_EHAILING_READINESS.md) before planning any launch.
 
+## Paired ride simulations on a development project
+
+1. Use an isolated Supabase development project with the base schema installed. Apply `006_instant_ride_demo.sql` and then `007_advance_demo.sql` in the migrations directory. Advance Booking uses the same rider and driver membership as Demo rides. On an existing development project with a pair, keep those membership rows.
+2. For a new pair, have a Supabase administrator create one row in `private.ride_demo_sessions` and add two confirmed test-account user IDs to `private.ride_demo_members`, one with the `rider` role and one with the `driver` role. Use the same session ID for both rows.
+3. Set `VITE_SMARTRIDE_RIDE_DEMO=true` in the development build. Sign in using separate browser profiles for the rider and driver. Use **Driver → Demo rides** for instant rides and **Advance** for scheduled simulations. Use sample public journeys.
+4. For a student-facing journey-planning pilot, leave the flag at `false` and leave the simulation migrations out of its Supabase project.
+
 ## Road previews and directions
 
-Place search currently uses Photon and route previews use OSRM. Search and route coordinates are sent to those services, along with ordinary network metadata. Use public meeting points only. The providers are public services; review their terms, availability, and attribution requirements before any wider deployment, and select an institution-approved provider with suitable limits for a real pilot.
+Search queries go to Photon and route coordinates go to OSRM by default. With a configured Geoapify key, Geoapify handles both requests. MapLibre uses OpenFreeMap for the basemap. When WebGL is unavailable, the route preview uses Leaflet with Geoapify tiles if configured. Use public meeting points only. Review the selected providers' terms, availability, privacy, and attribution requirements before inviting students.
 
 The route shown in SmartRide is a planning preview, not turn-by-turn guidance or live traffic. Place search and route coordinates are sent to the selected providers. Obtain an approved commercial mapping provider and review its terms, data processing, reliability, and attribution before any operational launch.
 
@@ -44,8 +52,8 @@ On PowerShell if npm.ps1 is blocked, use npm.cmd instead.
 3. Make a new file `.env.local` beside package.json by copying `.env.example`. Add the project URL, publishable key, and confirmed approved student email domain (without @). The placeholder is intentionally empty. Restart Vite after editing.
 4. Open Authentication → Providers / Sign In, enable email/password and **Confirm email**, and review password policy (at least eight characters). Keep real account data out until security checks pass. The default email sender is restricted/rate-limited; configure an authorized SMTP sender for actual student testing as needed.
 5. Open Authentication → URL Configuration. Set the Site URL and add the exact local redirect URL `http://localhost:5173/uitm-smartride/`. Use the actual port if different. For an approved production deployment, add its precise HTTPS URL too. The SDK uses PKCE, so open confirmation/recovery links in the same browser used to request them. Use a regular browser for authentication, not the VS Code embedded preview.
-6. Open SQL Editor, click New query and copy the contents of `supabase/schema.sql`. Change the literal `replace-with-approved-domain.invalid` to the same confirmed student domain as the env variable, then run the SQL once in a **new project**. If using an existing project, review migrations first; do not rerun blindly.
-7. Verify the new profiles, journey_plans and road_journey_plans tables have row-level security enabled; the SQL denies anonymous access and limits authenticated records to the owner with an email-confirmed approved-domain account. Never disable RLS to troubleshoot. Profile changes and account deletion require additional approved workflows.
+6. Open SQL Editor, click New query and copy the contents of `supabase/schema.sql`. Change the literal `replace-with-approved-domain.invalid` to the same confirmed student domain as the env variable, then run the SQL once in a **new project**. Run `supabase/migrations/008_saved_road_places.sql` in a separate query. Use the upgrade steps above for existing projects.
+7. Verify that `profiles`, `journey_plans`, `road_journey_plans` and `saved_road_places` have row-level security enabled. Verify the relevant owner and email-confirmation restrictions before inviting users. Profile changes and account deletion require additional approved workflows.
 8. Launch the app and test sign-up, email confirmation, password reset, sign-out, profile creation, saving/removing plans and reloading from another device. Test two separate accounts and an unconfirmed or non-approved-domain account to verify access is denied. Use authorized test accounts and invented matric identifiers during development, not real student records.
 
 Supabase docs: https://supabase.com/docs/guides/getting-started/quickstarts/reactjs ; https://supabase.com/docs/guides/database/postgres/row-level-security ; https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail
