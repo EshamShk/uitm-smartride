@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   Map,
   Marker,
@@ -12,6 +12,7 @@ import { Box, Layers } from 'lucide-react';
 import { buildZonesGeoJson } from './lib/zones.js';
 
 setWorkerUrl(workerUrl);
+const BasicRoadMap = lazy(() => import('./BasicRoadMap.jsx'));
 
 const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const ZONE_LAYER_IDS = ['smartride-zones-fill', 'smartride-zones-outline'];
@@ -67,32 +68,38 @@ const pillStyle = (active) => ({
   cursor: 'pointer',
 });
 
-export default function RoadMap({ route, pickup, destination, driver, t }) {
+export default function RoadMap({ route, pickup, destination, t }) {
   const tRef = useRef(t);
   tRef.current = t; // t changes on every App render; keeping it out of the effect deps stops the map being rebuilt
-  const driverMarker = useRef(null);
   const host = useRef(null);
   const mapRef = useRef(null);
   const is3DRef = useRef(false);
   const showZonesRef = useRef(false);
   const [tileError, setTileError] = useState(false);
+  const [useBasicMap, setUseBasicMap] = useState(false);
   const [is3D, setIs3D] = useState(false);
   const [showZones, setShowZones] = useState(false);
 
   useEffect(() => {
-    if (!host.current || !route || !pickup || !destination) return;
+    if (useBasicMap || !host.current || !route || !pickup || !destination) return;
 
     let disposed = false;
     setTileError(false);
 
-    const map = new Map({
-      container: host.current,
-      style: OPENFREEMAP_STYLE,
-      center: [pickup.lon, pickup.lat],
-      zoom: 14,
-      pitch: is3DRef.current ? 52 : 0,
-      scrollZoom: false,
-    });
+    let map;
+    try {
+      map = new Map({
+        container: host.current,
+        style: OPENFREEMAP_STYLE,
+        center: [pickup.lon, pickup.lat],
+        zoom: 14,
+        pitch: is3DRef.current ? 52 : 0,
+        scrollZoom: false,
+      });
+    } catch {
+      setUseBasicMap(true);
+      return;
+    }
     mapRef.current = map;
 
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
@@ -212,34 +219,10 @@ export default function RoadMap({ route, pickup, destination, driver, t }) {
       disposed = true;
       resize.disconnect();
       markers.forEach((m) => m.remove());
-      driverMarker.current = null;
       map.remove();
       mapRef.current = null;
     };
-  }, [route, pickup, destination]);
-
-  // Live driver marker. Re-runs after the map is rebuilt because it shares the same deps.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !driver) {
-      driverMarker.current?.remove();
-      driverMarker.current = null;
-      return;
-    }
-    if (!driverMarker.current) {
-      driverMarker.current = new Marker({
-        element: createPinEl(tRef.current('Driver'), '#1d4ed8', '#ffffff', '#1d4ed8'),
-        anchor: 'bottom',
-      }).addTo(map);
-    }
-    driverMarker.current.setLngLat([driver.lon, driver.lat]);
-    // Only move the camera when the driver drifts out of view, so panning by hand still works.
-    if (!map.getBounds().contains([driver.lon, driver.lat])) {
-      const b = new LngLatBounds([driver.lon, driver.lat], [driver.lon, driver.lat]);
-      b.extend([pickup.lon, pickup.lat]);
-      map.fitBounds(b, { padding: 70, maxZoom: 16, duration: 500 });
-    }
-  }, [driver, route, pickup, destination]);
+  }, [route, pickup, destination, useBasicMap]);
 
   useEffect(() => {
     is3DRef.current = is3D;
@@ -255,6 +238,12 @@ export default function RoadMap({ route, pickup, destination, driver, t }) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visibility);
     });
   }, [showZones]);
+
+  if (useBasicMap) {
+    return <Suspense fallback={<p>{t('Loading map…')}</p>}>
+      <BasicRoadMap route={route} pickup={pickup} destination={destination} t={t}/>
+    </Suspense>;
+  }
 
   return (
     <>
@@ -277,6 +266,7 @@ export default function RoadMap({ route, pickup, destination, driver, t }) {
           <button
             type="button"
             onClick={() => setIs3D((prev) => !prev)}
+            aria-label={t('3D map view')}
             aria-pressed={is3D}
             style={pillStyle(is3D)}
           >

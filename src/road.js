@@ -1,4 +1,4 @@
-// Free routing & search via Photon (Komoot) and OSRM — no API key required.
+// Restrict optional Geoapify browser keys to approved origins and referrers.
 export const mapKey = (import.meta.env?.VITE_GEOAPIFY_KEY || '').trim();
 export const mapConfigured = true;
 export const ROAD_TABLE = 'road_journey_plans';
@@ -17,6 +17,10 @@ export function inPilot(lat, lon) {
   );
 }
 
+export function compactRoadLabel(label) {
+  return label.split(',').map(part => part.trim()).filter(Boolean).slice(0, 2).join(', ');
+}
+
 export function samePlace(a, b) {
   return (
     !!a &&
@@ -26,7 +30,6 @@ export function samePlace(a, b) {
   );
 }
 
-// Preserved for V2.3 unit-test compatibility
 export function parseLocations(data) {
   if (!Array.isArray(data?.features)) throw new Error('invalid_response');
   const seen = new Set();
@@ -128,7 +131,6 @@ function validateRoute(distance, time, g) {
   return { distanceM: Math.round(distance), durationS: Math.round(time), lines };
 }
 
-// Preserved for V2.3 unit-test compatibility
 export function parseRoute(data) {
   const f = data?.features?.[0];
   return validateRoute(f?.properties?.distance, f?.properties?.time, f?.geometry);
@@ -181,9 +183,25 @@ async function fetchJson(url, { signal, fetcher = fetch } = {}) {
   }
 }
 
+function geoapifyUrl(path, key, params) {
+  const url = new URL(`https://api.geoapify.com/v1/${path}`);
+  url.search = new URLSearchParams({ ...params, format: 'geojson', apiKey: key }).toString();
+  return url;
+}
+
 export async function searchRoadPlaces(query, options = {}) {
   const text = query.trim();
   if (text.length < 3 || text.length > 150) throw new Error('invalid_query');
+  const key = options.key ?? mapKey;
+  if (key) {
+    const url = geoapifyUrl('geocode/search', key, {
+      text,
+      filter: 'countrycode:my',
+      bias: 'proximity:101.52,3.07',
+      limit: '10',
+    });
+    return parseLocations(await fetchJson(url, options));
+  }
   const url = new URL('https://photon.komoot.io/api/');
   url.searchParams.set('q', text);
   url.searchParams.set('lat', '3.07');
@@ -206,6 +224,15 @@ export async function getRoadRoute(pickup, destination, options = {}) {
     samePlace(pickup, destination)
   ) {
     throw new Error('invalid_endpoints');
+  }
+  const key = options.key ?? mapKey;
+  if (key) {
+    const url = geoapifyUrl('routing', key, {
+      waypoints: `${pickup.lat},${pickup.lon}|${destination.lat},${destination.lon}`,
+      mode: 'drive',
+      units: 'metric',
+    });
+    return parseRoute(await fetchJson(url, options));
   }
   const url = `https://router.project-osrm.org/route/v1/driving/${pickup.lon},${pickup.lat};${destination.lon},${destination.lat}?overview=full&geometries=geojson`;
   const data = await fetchJson(url, options);

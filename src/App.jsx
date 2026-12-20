@@ -1,14 +1,16 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowLeftRight, Bookmark, CalendarDays, CarFront, CheckCircle2, ChevronRight, CircleHelp, Clock3, GraduationCap, House, Navigation, LogOut, MapPin, Menu, Moon, ShieldCheck, Sun, UserRound, Users, Wallet, X, Star, PencilLine, Eye, EyeOff, Globe2, Trash2 } from 'lucide-react';
+import { ArrowRight, ArrowLeftRight, Bookmark, CalendarDays, CarFront, CheckCircle2, ChevronRight, CircleHelp, Clock3, GraduationCap, House, LogOut, MapPin, Menu, Moon, ShieldCheck, Car, Sun, UserRound, Users, Wallet, X, Star, PencilLine, Eye, EyeOff, Globe2, Trash2 } from 'lucide-react';
 import { supabase, configured, studentDomain, validEmail, unwrap, redirectUrl } from './supabase.js';
 import { places } from './places.js';
 import { computeTrip } from './fare.js';
 import LocationPicker from './LocationPicker.jsx';
 import RoadPlanner, {RoadPlans} from './RoadPlanner.jsx';
-import DriverApplication from './DriverApplication.jsx';
+import DemoRidePanel from './DemoRidePanel.jsx';
+import AdvanceBooking from './AdvanceBooking.jsx';
+import SavedPlaces from './SavedPlaces.jsx';
+import { demoRide, rideDemoEnabled } from './rideDemo.js';
 import { favoriteIds, toggleFavorite, fieldsFromPlan } from './planner.js';
 import { ms } from './i18n.js';
-import { DriverDesk } from './Live.jsx';
 
 const Language = createContext(s=>s);
 const readFavorites=()=>{try{return favoriteIds(JSON.parse(localStorage.getItem('smart-favorites')||'[]'))}catch{return []}};
@@ -16,7 +18,8 @@ const planColumns='id,pickup,destination,ride_type,passengers,estimate,departure
 
 const money = n => 'RM ' + Number(n).toFixed(2);
 const placeName = id => places.find(p => p.id === id)?.name || 'Unknown location';
-const nav = [{ id:'home', label:'Explore', icon:House }, { id:'plans',label:'My plans',icon:Bookmark }, { id:'driver',label:'Driver',icon:Navigation }, { id:'profile',label:'Account',icon:UserRound }, { id:'help',label:'Help & safety',icon:ShieldCheck }];
+const nav = [{ id:'home', label:'Explore', icon:House }, { id:'plans',label:'My plans',icon:Bookmark }, { id:'profile',label:'Account',icon:UserRound }, { id:'help',label:'Help & safety',icon:ShieldCheck }];
+if (rideDemoEnabled) nav.splice(2, 0, { id:'advance', label:'Advance', icon:CalendarDays }, { id:'driver',label:'Driver',icon:Car });
 const authMessage = error => ({
   invalid_credentials:'Email or password is incorrect.',
   email_not_confirmed:'Please verify your email using the link in your inbox, then sign in.',
@@ -88,8 +91,8 @@ export default function App(){
   const [favorites,setFavorites]=useState(readFavorites),[editingId,setEditingId]=useState(null),[confirmRemove,setConfirmRemove]=useState(null),[filter,setFilter]=useState('all');
   const [removing,setRemoving]=useState(false);
   const [plannerMode,setPlannerMode]=useState('road'),[roadEditing,setRoadEditing]=useState(null);
+  const [advanceIntent, setAdvanceIntent] = useState(false);
   const currentUser=useRef(null);
-  const [driverOpened,setDriverOpened]=useState(false),[driverMode,setDriverMode]=useState('live');
   const favorite=id=>setFavorites(old=>toggleFavorite(old,id));
   useEffect(()=>{localStorage.setItem('smart-language',lang);document.documentElement.lang=lang},[lang]);
   useEffect(()=>{localStorage.setItem('smart-favorites',JSON.stringify(favorites))},[favorites]);
@@ -107,6 +110,19 @@ export default function App(){
     return ()=>subscription.unsubscribe();
   },[]);
   const approved=!!user?.email_confirmed_at&&validEmail(user?.email||'')&&!recovery;
+  const [demoAccess, setDemoAccess] = useState(null);
+  const approvedUserId = approved ? user.id : null;
+  useEffect(() => {
+    if (!rideDemoEnabled || !approvedUserId) return;
+    const controller = new AbortController();
+    demoRide('status', null, null, controller.signal).then(state => {
+      if (!controller.signal.aborted) setDemoAccess({ owner: approvedUserId, role: state.role });
+    }).catch(() => {
+      if (!controller.signal.aborted) setDemoAccess(null);
+    });
+    return () => controller.abort();
+  }, [approvedUserId]);
+  const demoRider = approvedUserId && demoAccess?.owner === approvedUserId && demoAccess.role === 'rider';
   useEffect(()=>{
     setProfile(null);setPlans([]);setLoadError('');
     if(!approved){setProfileLoading(false);return}
@@ -123,12 +139,14 @@ export default function App(){
   useEffect(()=>{localStorage.setItem('smart-theme',dark?'dark':'light')},[dark]);
   const pickup=places.find(p=>p.id===pickupId),destination=places.find(p=>p.id===destId),valid=!!destination&&pickupId!==destId;
   const quote=computeTrip({pickup,destination:valid?destination:null,zones:places,baseFare:3,ratePerKm:1,rideType:shared?'shared':'private',sharedPax:pax});
-  const go=id=>{if(id==='driver')setDriverOpened(true);setTab(recovery?'profile':id);setMenu(false);setStatus('')};
+  const go=id=>{if(id!=='home'||recovery)setAdvanceIntent(false);setTab(recovery?'profile':id);setMenu(false);setStatus('')};
+  const activeNav = tab === 'demo' ? 'driver' : tab;
+  const openNav = id => { if (id === 'home') setAdvanceIntent(false); go(id === 'driver' && rideDemoEnabled ? 'demo' : id); };
   const selectDestination=id=>setDest(id);
-  function startNew(){setPlannerMode('road');setRoadEditing(null);setEditingId(null);setPickup('uitm');setDest('');setShared(false);setPax(2);setWhen('');go('home')}
+  function startNew(mode){setPlannerMode('road');setRoadEditing(null);setEditingId(null);setPickup('uitm');setDest('');setShared(false);setPax(2);setWhen('');setAdvanceIntent(mode==='advance');go('home')}
   function editPlan(plan){setPlannerMode('preset');setRoadEditing(null);const f=fieldsFromPlan(plan);setEditingId(plan.id);setPickup(f.pickup);setDest(f.destination);setShared(f.shared);setPax(f.shared?f.passengers:2);setWhen(f.departure);go('home')}
   function editRoad(plan){setEditingId(null);setRoadEditing(plan);setPlannerMode('road');go('home')}
-  useEffect(()=>{if(tab==='home'&&(editingId||roadEditing))document.getElementById('planner')?.scrollIntoView({behavior:'smooth'})},[tab,editingId,roadEditing]);
+  useEffect(()=>{if(tab==='home'&&(editingId||roadEditing||advanceIntent))document.getElementById('planner')?.scrollIntoView({behavior:'smooth'})},[tab,editingId,roadEditing,advanceIntent]);
   const visiblePlans=filter==='all'?plans:plans.filter(p=>p.rideType===filter);
   async function savePlan(){
     if(!approved||!profile){go('profile');return}if(!valid||saving)return;setSaving(true);setStatus('');
@@ -153,14 +171,14 @@ export default function App(){
     }catch(e){if(currentUser.current===owner)setStatus(authMessage(e))}finally{setRemoving(false)}
   }
   return <Language.Provider value={t}><div className={'shell '+(dark?'dark':'')}>{menu&&<button className="menu-backdrop" aria-label={t('Cancel')} onClick={()=>setMenu(false)}/>}<aside className={menu?'sidebar open':'sidebar'}>
-    <button className="icon-button close-menu" aria-label={t('Cancel')} onClick={()=>setMenu(false)}><X size={20}/></button><Brand/><nav>{nav.map(n=><button key={n.id} className={tab===n.id?'nav-item active':'nav-item'} onClick={()=>go(n.id)}><n.icon size={20}/>{t(n.label)}{tab===n.id&&<ChevronRight size={15}/>}</button>)}</nav><div className="sidebar-bottom"><div className="campus-tag"><GraduationCap size={20}/> {t('Campus pilot')}</div><button className="nav-item" onClick={()=>setDark(!dark)}>{dark?<Sun size={19}/>:<Moon size={19}/>} {t(dark?'Light mode':'Dark mode')}</button></div></aside>
-    <main className="workspace"><header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMenu(!menu)} aria-label={t('Toggle menu')}>{menu?<X/>:<Menu/>}</button><div><span className="eyebrow">UiTM SHAH ALAM</span><span className="header-title">{t(nav.find(n=>n.id===tab)?.label||'Explore')}</span></div><div className="header-actions"><button className="language-button" onClick={()=>setLang(v=>v==='ms'?'en':'ms')} aria-label={t('Language')} title={t('Language')}><Globe2 size={18}/>{lang==='ms'?'BM':'EN'}</button><button className="icon-button" aria-label={t('Help & safety')} onClick={()=>go('help')}><CircleHelp/></button><button className="account-button" onClick={()=>go('profile')}><UserRound size={19}/><span>{profile?.name?.split(' ')[0]||t('Sign in')}</span></button></div></header>
+    <button className="icon-button close-menu" aria-label={t('Cancel')} onClick={()=>setMenu(false)}><X size={20}/></button><Brand/><nav>{nav.map(n=><button key={n.id} className={activeNav===n.id?'nav-item active':'nav-item'} aria-current={activeNav===n.id?'page':undefined} onClick={()=>openNav(n.id)}><n.icon size={20}/>{t(n.label)}{activeNav===n.id&&<ChevronRight size={15}/>}</button>)}</nav><div className="sidebar-bottom"><div className="campus-tag"><GraduationCap size={20}/> {t('Campus pilot')}</div><button className="nav-item" onClick={()=>setDark(!dark)}>{dark?<Sun size={19}/>:<Moon size={19}/>} {t(dark?'Light mode':'Dark mode')}</button></div></aside>
+    <main className="workspace"><header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMenu(!menu)} aria-label={t('Toggle menu')}>{menu?<X/>:<Menu/>}</button><div><span className="eyebrow">UiTM SHAH ALAM</span><span className="header-title">{t(nav.find(n=>n.id===activeNav)?.label||'Explore')}</span></div><div className="header-actions"><button className="language-button" onClick={()=>setLang(v=>v==='ms'?'en':'ms')} aria-label={t('Language')} title={t('Language')}><Globe2 size={18}/>{lang==='ms'?'BM':'EN'}</button><button className="icon-button" aria-label={t('Help & safety')} onClick={()=>go('help')}><CircleHelp/></button><button className="account-button" onClick={()=>go('profile')}><UserRound size={19}/><span>{profile?.name?.split(' ')[0]||t('Sign in')}</span></button></div></header>
       <div className="content">
       {loadError&&<Notice kind="error">{loadError}</Notice>}{status&&<Notice>{status}</Notice>}
       {tab==='home'&&<>{!editingId&&!roadEditing&&<section className="hero"><div><div className="hero-kicker"><GraduationCap size={17}/> {t('Built around campus life')}</div><h1>{t('Where are we')}<br/>{t('going today?')}</h1><p>{t('Plan university journeys, compare fares and keep your next trip organized.')}</p><a href="#planner" className="hero-action">{t('Plan your journey')} <ArrowRight size={18}/></a></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="art-pin"><MapPin size={46}/></div><div className="art-car"><CarFront size={66}/></div></div></section>}
       <div className="section-head" id="planner"><div><h2>{t(editingId||roadEditing?'Edit journey plan':'Your next journey')}</h2><p>{t(plannerMode==='road'?'Search public locations and estimate a road-based journey.':'Compare an illustrative fare before you travel.')}</p></div></div>
       <div className="planner-mode" aria-label={t('Journey planner mode')}><button className={plannerMode==='road'?'selected':''} aria-pressed={plannerMode==='road'} onClick={()=>{setPlannerMode('road');setEditingId(null);setStatus('')}}>{t('Road route')}</button><button className={plannerMode==='preset'?'selected':''} aria-pressed={plannerMode==='preset'} onClick={()=>{setPlannerMode('preset');setRoadEditing(null);setStatus('')}}>{t('Campus presets')}</button></div>
-      {plannerMode==='road'?<RoadPlanner key={(user?.id||'guest')+':'+(roadEditing?.id||'new')} t={t} user={user} approved={approved} profile={profile} editing={roadEditing} onAccount={()=>go('profile')} onSaved={owner=>{if(currentUser.current===owner){setRoadEditing(null);go('plans');setStatus('Journey plan saved. No ride has been booked.')}}} onCancel={()=>{setRoadEditing(null);go('plans')}}/>:<>
+      {plannerMode==='road'?<RoadPlanner key={(user?.id||'guest')+':'+(roadEditing?.id||'new')} t={t} user={user} approved={approved} profile={profile} editing={roadEditing} planAhead={advanceIntent&&demoRider} onAccount={()=>go('profile')} onDemoRequested={demoRider ? owner => { if (currentUser.current === owner) go('demo'); } : undefined} onAdvanceBooked={demoRider ? owner => { if (currentUser.current === owner) go('advance'); } : undefined} onSaved={owner=>{if(currentUser.current===owner){setRoadEditing(null);go('plans');setStatus('Journey plan saved. No ride has been booked.')}}} onCancel={()=>{setRoadEditing(null);go('plans')}}/>:<>
       <div className="planner-grid"><section className="panel planner"><div className="location-fields"><LocationPicker label="Pickup" value={pickupId} onChange={setPickup} t={t} placeholder="Choose pickup" favorites={favorites} onFavorite={favorite}/><button className="swap" aria-label={t('Swap pickup and destination')} disabled={!destId} onClick={()=>{setPickup(destId);setDest(pickupId)}}><ArrowLeftRight size={18}/></button><LocationPicker label="Destination" value={destId} onChange={selectDestination} t={t} placeholder="Choose destination" favorites={favorites} onFavorite={favorite}/></div>{destination&&!valid&&<Notice kind="error">{t('Choose a different destination.')}</Notice>}
       <div className="ride-options"><button className={!shared?'ride-option selected':'ride-option'} onClick={()=>setShared(false)}><CarFront/><strong>{t('Private')}</strong><small>{t('Individual trip')}</small></button><button className={shared?'ride-option selected':'ride-option'} onClick={()=>setShared(true)}><Users/><strong>{t('Shared')}</strong><small>{t('Split estimate')}</small></button></div>
       {shared&&<Field label="Travellers sharing the cost"><select value={pax} onChange={e=>setPax(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></Field>}
@@ -176,12 +194,22 @@ export default function App(){
       {plans.length===0?<section className="panel empty"><CalendarDays size={40}/><h2>{t('No journey plans yet')}</h2><p>{t('Plan a route and save it here.')}</p><button className="primary" onClick={startNew}>{t('Explore routes')}</button></section>:<><div className="filter-row" aria-label={t('Filter plans')}>{[['all','All plans'],['private','Private'],['shared','Shared']].map(([value,label])=><button key={value} className={filter===value?'filter active':'filter'} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{t(label)}</button>)}</div>
       {visiblePlans.length===0?<div className="panel"><p>{t('No plans match this filter.')}</p></div>:<div className="plan-list">{visiblePlans.map(p=><article className="panel plan" key={p.id}><div className="section-icon"><CarFront/></div><div><h3>{placeName(p.pickup)} → {placeName(p.destination)}</h3><p>{t(p.rideType==='shared'?'Shared':'Private')} · {money(p.estimate)} {t('illustrative estimate')}</p><p><Clock3 size={15} className="inline-icon"/> {p.departure?p.departure.replace('T',' '):t('Flexible departure')}</p></div>{confirmRemove===p.id?<div className="remove-confirm"><small>{t('Remove this saved plan?')}</small><div className="plan-actions"><button className="secondary" onClick={()=>setConfirmRemove(null)} disabled={removing}>{t('Cancel')}</button><button className="danger-button" disabled={removing} onClick={()=>removePlan(p.id)}>{t('Confirm remove')}</button></div></div>:<div className="plan-actions"><button className="secondary" onClick={()=>editPlan(p)}><PencilLine size={16}/>{t('Edit')}</button><button className="secondary" onClick={()=>setConfirmRemove(p.id)}><Trash2 size={16}/>{t('Remove')}</button></div>}</article>)}</div>}</>}
       </>}</>}
-      {tab==='driver'&&<div className="planner-mode" aria-label={t('Driver mode')}><button className={driverMode==='live'?'selected':''} aria-pressed={driverMode==='live'} onClick={()=>setDriverMode('live')}>{t('Bookings')}</button><button className={driverMode==='apply'?'selected':''} aria-pressed={driverMode==='apply'} onClick={()=>setDriverMode('apply')}>{t('Become a driver')}</button></div>}
-      {driverOpened&&<div hidden={tab!=='driver'||driverMode!=='live'}><DriverDesk key={user?.id||'guest'} t={t} user={user} approved={approved} profile={profile} active={tab==='driver'&&driverMode==='live'} onAccount={()=>go('profile')}/></div>}
-      {tab==='driver'&&driverMode==='apply'&&<DriverApplication key={user?.id||'guest'} t={t} user={user} approved={approved} profile={profile} onAccount={()=>go('profile')}/>}
-      {tab==='profile'&&<AccountPanel key={user?.id||'guest'} user={user} profile={profile} onProfile={data=>{if(currentUser.current===user?.id)setProfile(data)}} onRefresh={()=>refresh(v=>v+1)} recovery={recovery} onRecoveryComplete={()=>{setRecovery(false);setStatus('Password updated. Sign in again.')}} loading={loading||profileLoading}/>}
+      {tab==='advance'&&rideDemoEnabled&&<AdvanceBooking key={approvedUserId||'guest'} t={t} userId={approvedUserId} onPlan={()=>startNew('advance')} onAccount={()=>go('profile')}/>}
+      {activeNav==='driver'&&rideDemoEnabled&&<div className="driver-workspace">
+        <div className="planner-mode driver-mode" role="group" aria-label={t('Driver options')}>
+          <button type="button" className={tab==='demo'?'selected':''} aria-pressed={tab==='demo'} onClick={()=>go('demo')}>{t('Demo rides')}</button>
+          <button type="button" className={tab==='driver'?'selected':''} aria-pressed={tab==='driver'} onClick={()=>go('driver')}>{t('Become a driver')}</button>
+        </div>
+        {tab==='demo'
+          ? <DemoRidePanel key={approvedUserId||'guest'} t={t} user={approvedUserId} onExplore={()=>go('home')} onAccount={()=>go('profile')}/>
+          : <section className="panel"><h2>{t('Become a driver')}</h2><p>{t('Driver applications are closed during the pilot.')}</p></section>}
+      </div>}
+      {tab==='profile'&&<React.Fragment key={'account:'+(user?.id||'guest')}>
+        <AccountPanel user={user} profile={profile} onProfile={data=>{if(currentUser.current===user?.id)setProfile(data)}} onRefresh={()=>refresh(v=>v+1)} recovery={recovery} onRecoveryComplete={()=>{setRecovery(false);setStatus('Password updated. Sign in again.')}} loading={loading||profileLoading}/>
+        {approvedUserId&&profile&&!profileLoading&&<SavedPlaces owner={approvedUserId} t={t}/>}
+      </React.Fragment>}
       {tab==='help'&&<><section className="panel help"><div className="section-icon"><ShieldCheck/></div><h1>{t('Help & safety')}</h1><h2>{t('Plan responsibly')}</h2><p>{t('SmartRide is a journey-planning pilot, not an on-demand transport service. Use established campus transportation services for actual trips.')}</p><h2>{t('Account privacy')}</h2><p>{t('Use your own email and matric number. Saved journeys belong to the account that created them. You can remove individual journey plans from My plans.')}</p><h2>{t('Need assistance?')}</h2><p>{t('Contact the project team through your university project channel. Do not send passwords or personal documents.')}</p><h2>{t('Emergency assistance')}</h2><p>{t('For urgent safety concerns, contact the relevant local emergency services or campus security directly.')}</p></section></>}
       <footer>{t('SmartRide · Campus mobility project')} <span>{t('Journey-planning pilot')}</span></footer></div>
-      <nav className="bottom-nav">{nav.map(n=><button key={n.id} className={tab===n.id?'active':''} onClick={()=>go(n.id)}><n.icon size={21}/><span>{t(n.label)}</span></button>)}</nav>
+      <nav className="bottom-nav">{nav.map(n=><button key={n.id} className={activeNav===n.id?'active':''} aria-current={activeNav===n.id?'page':undefined} onClick={()=>openNav(n.id)}><n.icon size={21}/><span>{t(n.label)}</span></button>)}</nav>
     </main></div></Language.Provider>
 }
