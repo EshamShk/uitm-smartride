@@ -1,12 +1,19 @@
-import { places } from './places.js';
+import { isCampusStop, places } from './places.js';
+
+function searchableText(text) {
+  return text.toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
 
 export function searchPlaces(query, source = places) {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return source.filter(p => words.every(word => (p.name + ' ' + p.detail + ' ' + p.id).toLowerCase().includes(word)));
+  const words = searchableText(query).split(' ').filter(Boolean);
+  return source.filter(place => {
+    const text = searchableText([place.name, place.detail, place.id, place.aliases].filter(Boolean).join(' '));
+    return words.every(word => text.includes(word));
+  });
 }
 export function favoriteIds(value) {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter(id => places.some(p => p.id === id)))];
+  return [...new Set(value.filter(id => isCampusStop(id) || places.some(p => p.id === id)))];
 }
 export function toggleFavorite(ids, id) {
   const safe = favoriteIds(ids);

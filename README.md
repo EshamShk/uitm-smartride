@@ -15,6 +15,12 @@ The current app does not expose driver applications or ride booking. Do not appl
 5. Confirm the displayed road distance, time estimate, and illustrative fare (RM3 plus RM1/km; divide by the number of travellers for shared plans). The Road route mode uses actual provider road-route distance, not fixed campus fares. Save, edit/recalculate, or remove road journeys in My plans under Saved road journeys. Preset plans remain under their own heading. No booking or payment occurs.
 6. In **Account → Saved places**, add, edit, or remove public meeting points. These places appear as pickup and destination shortcuts in the road planner.
 
+## Campus presets
+
+Choose two different stops within the UiTM Shah Alam main campus. Both private and shared journeys show a fixed total of RM3. Use the star in the journey review to store a favourite destination in the current browser. Off-campus trips use Road route.
+
+Apply `supabase/migrations/009_campus_presets.sql` after the base schema to enable saving new campus plans. Existing preset plans can still be viewed and edited. Confirm a campus trip appears in My plans after refreshing.
+
 ## Ride bookings and driver onboarding
 
 Real ride booking and driver onboarding are unavailable. The app contains an isolated simulation for paired test accounts.

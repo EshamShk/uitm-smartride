@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowLeftRight, Bookmark, CalendarDays, CarFront, CheckCircle2, ChevronRight, CircleHelp, Clock3, GraduationCap, House, LogOut, MapPin, Menu, Moon, ShieldCheck, Car, Sun, UserRound, Users, Wallet, X, Star, PencilLine, Eye, EyeOff, Globe2, Trash2 } from 'lucide-react';
 import { supabase, configured, studentDomain, validEmail, unwrap, redirectUrl } from './supabase.js';
-import { places } from './places.js';
-import { computeTrip } from './fare.js';
+import { campusPlaces, campusQuickPicks, isCampusStop, places } from './places.js';
+import { computeTrip, getCampusFare } from './fare.js';
 import LocationPicker from './LocationPicker.jsx';
 import RoadPlanner, {RoadPlans} from './RoadPlanner.jsx';
 import DemoRidePanel from './DemoRidePanel.jsx';
@@ -17,7 +17,7 @@ const readFavorites=()=>{try{return favoriteIds(JSON.parse(localStorage.getItem(
 const planColumns='id,pickup,destination,ride_type,passengers,estimate,departure,created_at';
 
 const money = n => 'RM ' + Number(n).toFixed(2);
-const placeName = id => places.find(p => p.id === id)?.name || 'Unknown location';
+const placeName = id => campusPlaces.find(p => p.id === id)?.name || places.find(p => p.id === id)?.name || 'Unknown location';
 const nav = [{ id:'home', label:'Explore', icon:House }, { id:'plans',label:'My plans',icon:Bookmark }, { id:'profile',label:'Account',icon:UserRound }, { id:'help',label:'Help & safety',icon:ShieldCheck }];
 if (rideDemoEnabled) nav.splice(2, 0, { id:'advance', label:'Advance', icon:CalendarDays }, { id:'driver',label:'Driver',icon:Car });
 const authMessage = error => ({
@@ -98,11 +98,11 @@ export default function App(){
   useEffect(()=>{localStorage.setItem('smart-favorites',JSON.stringify(favorites))},[favorites]);
   const [tab,setTab]=useState('home'),[dark,setDark]=useState(()=>localStorage.getItem('smart-theme')==='dark'),[menu,setMenu]=useState(false);
   const [user,setUser]=useState(null),[recovery,setRecovery]=useState(false),[loading,setLoading]=useState(configured),[profile,setProfile]=useState(null),[profileLoading,setProfileLoading]=useState(false),[plans,setPlans]=useState([]),[revision,refresh]=useState(0);
-  const [pickupId,setPickup]=useState('uitm'),[destId,setDest]=useState(''),[shared,setShared]=useState(false),[pax,setPax]=useState(2),[when,setWhen]=useState(''),[status,setStatus]=useState(''),[saving,setSaving]=useState(false),[loadError,setLoadError]=useState('');
+  const [pickupId,setPickup]=useState(''),[destId,setDest]=useState(''),[shared,setShared]=useState(false),[pax,setPax]=useState(2),[when,setWhen]=useState(''),[status,setStatus]=useState(''),[saving,setSaving]=useState(false),[loadError,setLoadError]=useState('');
   useEffect(()=>{
     if(!configured)return;
     const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
-      const next=session?.user??null; if(currentUser.current!==(next?.id??null)){if(currentUser.current){setPickup('uitm');setDest('');setShared(false);setPax(2);setWhen('')}setProfile(null);setPlans([]);setEditingId(null);setRoadEditing(null);setConfirmRemove(null);setFilter('all');setStatus('');currentUser.current=next?.id??null}
+      const next=session?.user??null; if(currentUser.current!==(next?.id??null)){if(currentUser.current){setPickup('');setDest('');setShared(false);setPax(2);setWhen('');setPlannerMode('road')}setProfile(null);setPlans([]);setEditingId(null);setRoadEditing(null);setConfirmRemove(null);setFilter('all');setStatus('');currentUser.current=next?.id??null}
       setUser(next);setLoading(false);
       if(event==='PASSWORD_RECOVERY'){setRecovery(true);setTab('profile')}
       if(event==='SIGNED_OUT'){setRecovery(false);setProfile(null);setPlans([])}
@@ -137,29 +137,57 @@ export default function App(){
     return()=>{active=false};
   },[user?.id,approved,revision]);
   useEffect(()=>{localStorage.setItem('smart-theme',dark?'dark':'light')},[dark]);
-  const pickup=places.find(p=>p.id===pickupId),destination=places.find(p=>p.id===destId),valid=!!destination&&pickupId!==destId;
-  const quote=computeTrip({pickup,destination:valid?destination:null,zones:places,baseFare:3,ratePerKm:1,rideType:shared?'shared':'private',sharedPax:pax});
+  const legacyPreset=plannerMode==='legacy'&&!!editingId;
+  const locationOptions=legacyPreset?places:campusPlaces;
+  const pickup=locationOptions.find(p=>p.id===pickupId),destination=locationOptions.find(p=>p.id===destId);
+  const campusFare=getCampusFare(pickupId,destId);
+  const valid=legacyPreset?!!(pickup&&destination&&pickupId!==destId):campusFare!==null;
+  const legacyQuote=legacyPreset?computeTrip({pickup,destination:valid?destination:null,zones:places,baseFare:3,ratePerKm:1,rideType:shared?'shared':'private',sharedPax:pax}):null;
+  const presetEstimate=legacyPreset?legacyQuote.finalFare:campusFare;
+  const favouriteStops=locationOptions.filter(place=>favorites.includes(place.id));
+  const destinationIsFavourite=destination&&favorites.includes(destination.id);
+  const showPresetSaveFeedback=tab==='home'&&plannerMode!=='road';
   const go=id=>{if(id!=='home'||recovery)setAdvanceIntent(false);setTab(recovery?'profile':id);setMenu(false);setStatus('')};
   const activeNav = tab === 'demo' ? 'driver' : tab;
   const openNav = id => { if (id === 'home') setAdvanceIntent(false); go(id === 'driver' && rideDemoEnabled ? 'demo' : id); };
   const selectDestination=id=>setDest(id);
-  function startNew(mode){setPlannerMode('road');setRoadEditing(null);setEditingId(null);setPickup('uitm');setDest('');setShared(false);setPax(2);setWhen('');setAdvanceIntent(mode==='advance');go('home')}
-  function editPlan(plan){setPlannerMode('preset');setRoadEditing(null);const f=fieldsFromPlan(plan);setEditingId(plan.id);setPickup(f.pickup);setDest(f.destination);setShared(f.shared);setPax(f.shared?f.passengers:2);setWhen(f.departure);go('home')}
+  function resetPreset(){setPickup('');setDest('');setShared(false);setPax(2);setWhen('')}
+  function openRoadPlanner(){
+    if (legacyPreset) resetPreset();
+    setPlannerMode('road');setEditingId(null);setStatus('');
+  }
+  function openCampusPresets(){
+    if (legacyPreset) { resetPreset();setEditingId(null); }
+    setPlannerMode('preset');setRoadEditing(null);setStatus('');
+  }
+  function cancelPresetEditing(){
+    resetPreset();setEditingId(null);setPlannerMode('preset');go('plans');
+  }
+  function startNew(mode){setPlannerMode('road');setRoadEditing(null);setEditingId(null);resetPreset();setAdvanceIntent(mode==='advance');go('home')}
+  function editPlan(plan){setPlannerMode(isCampusStop(plan.pickup)?'preset':'legacy');setRoadEditing(null);const f=fieldsFromPlan(plan);setEditingId(plan.id);setPickup(f.pickup);setDest(f.destination);setShared(f.shared);setPax(f.shared?f.passengers:2);setWhen(f.departure);go('home')}
   function editRoad(plan){setEditingId(null);setRoadEditing(plan);setPlannerMode('road');go('home')}
   useEffect(()=>{if(tab==='home'&&(editingId||roadEditing||advanceIntent))document.getElementById('planner')?.scrollIntoView({behavior:'smooth'})},[tab,editingId,roadEditing,advanceIntent]);
   const visiblePlans=filter==='all'?plans:plans.filter(p=>p.rideType===filter);
   async function savePlan(){
     if(!approved||!profile){go('profile');return}if(!valid||saving)return;setSaving(true);setStatus('');
     const owner=user.id,editing=editingId;
-    const fields={pickup:pickupId,destination:destId,ride_type:shared?'shared':'private',passengers:shared?pax:1,estimate:quote.finalFare,departure:when};
+    const fields={pickup:pickupId,destination:destId,ride_type:shared?'shared':'private',passengers:shared?pax:1,estimate:presetEstimate,departure:when};
     try{
       const query=editing?supabase.from('journey_plans').update(fields).eq('id',editing).eq('owner_id',owner):supabase.from('journey_plans').insert({owner_id:owner,...fields});
       const data=unwrap(await query.select(planColumns).single());
       if(currentUser.current!==owner)return;
       const entry={...data,rideType:data.ride_type};
       setPlans(old=>editing?old.map(p=>p.id===editing?entry:p):[entry,...old]);
+      if (legacyPreset) { resetPreset();setPlannerMode('preset'); }
       setEditingId(null);setFilter('all');go('plans');setStatus(editing?'Journey plan updated. No ride has been booked.':'Journey plan saved. No ride has been booked.');
-    }catch(e){if(currentUser.current===owner)setStatus(editing&&(e?.code==='42501'||e?.code==='PGRST116')?'Editing is unavailable until the V2.2 database migration is applied.':authMessage(e))}finally{setSaving(false)}
+    }catch(e){
+      if(currentUser.current!==owner)return;
+      if (!legacyPreset&&e?.code==='23514'&&/journey_plans_(pickup|destination)_check/.test(e.message||'')) {
+        setStatus('Apply migration 009 to save campus journeys.');
+      } else {
+        setStatus(editing&&(e?.code==='42501'||e?.code==='PGRST116')?'Editing is unavailable until the V2.2 database migration is applied.':authMessage(e));
+      }
+    }finally{setSaving(false)}
   }
   async function removePlan(id){
     if(!approved||removing)return;const owner=user.id;setRemoving(true);
@@ -174,20 +202,56 @@ export default function App(){
     <button className="icon-button close-menu" aria-label={t('Cancel')} onClick={()=>setMenu(false)}><X size={20}/></button><Brand/><nav>{nav.map(n=><button key={n.id} className={activeNav===n.id?'nav-item active':'nav-item'} aria-current={activeNav===n.id?'page':undefined} onClick={()=>openNav(n.id)}><n.icon size={20}/>{t(n.label)}{activeNav===n.id&&<ChevronRight size={15}/>}</button>)}</nav><div className="sidebar-bottom"><div className="campus-tag"><GraduationCap size={20}/> {t('Campus pilot')}</div><button className="nav-item" onClick={()=>setDark(!dark)}>{dark?<Sun size={19}/>:<Moon size={19}/>} {t(dark?'Light mode':'Dark mode')}</button></div></aside>
     <main className="workspace"><header className="topbar"><button className="icon-button mobile-menu" onClick={()=>setMenu(!menu)} aria-label={t('Toggle menu')}>{menu?<X/>:<Menu/>}</button><div><span className="eyebrow">UiTM SHAH ALAM</span><span className="header-title">{t(nav.find(n=>n.id===activeNav)?.label||'Explore')}</span></div><div className="header-actions"><button className="language-button" onClick={()=>setLang(v=>v==='ms'?'en':'ms')} aria-label={t('Language')} title={t('Language')}><Globe2 size={18}/>{lang==='ms'?'BM':'EN'}</button><button className="icon-button" aria-label={t('Help & safety')} onClick={()=>go('help')}><CircleHelp/></button><button className="account-button" onClick={()=>go('profile')}><UserRound size={19}/><span>{profile?.name?.split(' ')[0]||t('Sign in')}</span></button></div></header>
       <div className="content">
-      {loadError&&<Notice kind="error">{loadError}</Notice>}{status&&<Notice>{status}</Notice>}
+      {loadError&&<Notice kind="error">{loadError}</Notice>}{status&&!showPresetSaveFeedback&&<Notice>{status}</Notice>}
       {tab==='home'&&<>{!editingId&&!roadEditing&&<section className="hero"><div><div className="hero-kicker"><GraduationCap size={17}/> {t('Built around campus life')}</div><h1>{t('Where are we')}<br/>{t('going today?')}</h1><p>{t('Plan university journeys, compare fares and keep your next trip organized.')}</p><a href="#planner" className="hero-action">{t('Plan your journey')} <ArrowRight size={18}/></a></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="art-pin"><MapPin size={46}/></div><div className="art-car"><CarFront size={66}/></div></div></section>}
-      <div className="section-head" id="planner"><div><h2>{t(editingId||roadEditing?'Edit journey plan':'Your next journey')}</h2><p>{t(plannerMode==='road'?'Search public locations and estimate a road-based journey.':'Compare an illustrative fare before you travel.')}</p></div></div>
-      <div className="planner-mode" aria-label={t('Journey planner mode')}><button className={plannerMode==='road'?'selected':''} aria-pressed={plannerMode==='road'} onClick={()=>{setPlannerMode('road');setEditingId(null);setStatus('')}}>{t('Road route')}</button><button className={plannerMode==='preset'?'selected':''} aria-pressed={plannerMode==='preset'} onClick={()=>{setPlannerMode('preset');setRoadEditing(null);setStatus('')}}>{t('Campus presets')}</button></div>
+      <div className="section-head" id="planner"><div><h2>{t(editingId||roadEditing?'Edit journey plan':'Your next journey')}</h2>
+        <p>{t(plannerMode==='road'?'Search public locations and estimate a road-based journey.':legacyPreset?'Edit your earlier saved journey.':'Choose two stops inside the UiTM Shah Alam main campus.')}</p>
+      </div></div>
+      <div className="planner-mode" aria-label={t('Journey planner mode')}><button className={plannerMode==='road'?'selected':''} aria-pressed={plannerMode==='road'} onClick={openRoadPlanner}>{t('Road route')}</button><button className={plannerMode==='preset'?'selected':''} aria-pressed={plannerMode==='preset'} onClick={openCampusPresets}>{t('Campus presets')}</button></div>
       {plannerMode==='road'?<RoadPlanner key={(user?.id||'guest')+':'+(roadEditing?.id||'new')} t={t} user={user} approved={approved} profile={profile} editing={roadEditing} planAhead={advanceIntent&&demoRider} onAccount={()=>go('profile')} onDemoRequested={demoRider ? owner => { if (currentUser.current === owner) go('demo'); } : undefined} onAdvanceBooked={demoRider ? owner => { if (currentUser.current === owner) go('advance'); } : undefined} onSaved={owner=>{if(currentUser.current===owner){setRoadEditing(null);go('plans');setStatus('Journey plan saved. No ride has been booked.')}}} onCancel={()=>{setRoadEditing(null);go('plans')}}/>:<>
-      <div className="planner-grid"><section className="panel planner"><div className="location-fields"><LocationPicker label="Pickup" value={pickupId} onChange={setPickup} t={t} placeholder="Choose pickup" favorites={favorites} onFavorite={favorite}/><button className="swap" aria-label={t('Swap pickup and destination')} disabled={!destId} onClick={()=>{setPickup(destId);setDest(pickupId)}}><ArrowLeftRight size={18}/></button><LocationPicker label="Destination" value={destId} onChange={selectDestination} t={t} placeholder="Choose destination" favorites={favorites} onFavorite={favorite}/></div>{destination&&!valid&&<Notice kind="error">{t('Choose a different destination.')}</Notice>}
-      <div className="ride-options"><button className={!shared?'ride-option selected':'ride-option'} onClick={()=>setShared(false)}><CarFront/><strong>{t('Private')}</strong><small>{t('Individual trip')}</small></button><button className={shared?'ride-option selected':'ride-option'} onClick={()=>setShared(true)}><Users/><strong>{t('Shared')}</strong><small>{t('Split estimate')}</small></button></div>
-      {shared&&<Field label="Travellers sharing the cost"><select value={pax} onChange={e=>setPax(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></Field>}
-      <Field label="Departure (optional)"><input type="datetime-local" value={when} onChange={e=>setWhen(e.target.value)}/></Field>
-      <div className="fare"><div><small>{t(shared?'Estimated per person':'Estimated trip fare')}</small><strong>{valid?money(quote.finalFare):'—'}</strong></div><Wallet size={25}/></div><button className="primary" disabled={!valid||saving} onClick={savePlan}>{t(saving?'Saving…':approved&&profile?(editingId?'Update journey plan':'Save journey plan'):'Sign in to save plan')}<ArrowRight size={18}/></button>{editingId&&<button className="secondary" disabled={saving} onClick={()=>{setEditingId(null);go('plans')}}>{t('Cancel editing')}</button>}<p className="fine-print">{t('Estimates use sample campus fare rates, not real quotes. No ride is dispatched or paid for.')}</p></section>
-      <section className="panel map-panel"><div className="section-head"><h3>{t('Campus route preview')}</h3><span className="small-tag">Shah Alam</span></div><RouteMap pickup={pickup} destination={valid?destination:null} onDestination={selectDestination}/><p className="fine-print map-tip">{t('Select a map pin to set your destination.')}</p><div className="route-summary"><div><MapPin size={19}/><span>{t('From')}<strong>{pickup.name}</strong></span></div><div><MapPin size={19}/><span>{t('To')}<strong>{valid?destination.name:t('Select destination')}</strong></span></div></div>{valid&&<p className="fine-print">{t('Illustrative distance:')} {quote.distanceKm} km</p>}</section></div>
-      <div className="section-head"><div><h2>{t('Favourite destinations')}</h2><p>{t('Favourites are stored on this browser only.')}</p></div><Star size={22} className="accent"/></div>
-      {favorites.length===0?<div className="panel favorite-empty"><Star size={19}/><p>{t('Star a location to save it here.')}</p></div>:<div className="destinations">{places.filter(p=>favorites.includes(p.id)).map(p=><DestinationCard key={p.id} p={p} favorites={favorites} onFavorite={favorite} onSelect={id=>{setDest(id);document.getElementById('planner')?.scrollIntoView({behavior:'smooth'})}}/>)}</div>}
-      <div className="section-head"><div><h2>{t('Quick destinations')}</h2><p>{t('Popular locations around campus.')}</p></div></div><div className="destinations">{places.slice(1,5).map(p=><DestinationCard key={p.id} p={p} favorites={favorites} onFavorite={favorite} onSelect={id=>{setDest(id);document.getElementById('planner')?.scrollIntoView({behavior:'smooth'})}}/>)}</div></>}</>}
+      <div className="planner-grid campus-grid">
+        <section className="panel planner">
+          <h2>{t(legacyPreset?'Earlier saved journey':'Plan a campus journey')}</h2>
+          <div className="location-fields">
+            <LocationPicker label="Pickup" value={pickupId} onChange={setPickup} t={t} placeholder="Choose pickup" favorites={favorites} onFavorite={favorite} source={locationOptions} quickPicks={legacyPreset?[]:campusQuickPicks}/>
+            <button className="swap" aria-label={t('Swap pickup and destination')} disabled={!pickup||!destination||saving} onClick={()=>{setPickup(destId);setDest(pickupId)}}><ArrowLeftRight size={18}/></button>
+            <LocationPicker label="Destination" value={destId} onChange={selectDestination} t={t} placeholder="Choose destination" favorites={favorites} onFavorite={favorite} source={locationOptions} quickPicks={legacyPreset?[]:campusQuickPicks}/>
+          </div>
+          {pickup&&destination&&!valid&&<Notice kind="error">{t('Choose a different destination.')}</Notice>}
+          <div className="ride-options">
+            <button className={!shared?'ride-option selected':'ride-option'} aria-pressed={!shared} onClick={()=>setShared(false)}><CarFront/><strong>{t('Private')}</strong><small>{t('Individual trip')}</small></button>
+            <button className={shared?'ride-option selected':'ride-option'} aria-pressed={shared} onClick={()=>setShared(true)}><Users/><strong>{t('Shared')}</strong><small>{t(legacyPreset?'Split estimate':'Travel together')}</small></button>
+          </div>
+          {shared&&<Field label={legacyPreset?'Travellers sharing the cost':'Travellers'}><select value={pax} onChange={e=>setPax(Number(e.target.value))}>{[2,3,4].map(n=><option key={n}>{n}</option>)}</select></Field>}
+          <Field label="Departure (optional)"><input type="datetime-local" value={when} onChange={e=>setWhen(e.target.value)}/></Field>
+          {editingId&&<button className="secondary" disabled={saving} onClick={cancelPresetEditing}>{t('Cancel editing')}</button>}
+          {!legacyPreset&&<p className="fine-print">{t('Heading outside campus?')} <button type="button" className="text-button" onClick={openRoadPlanner}>{t('Use Road Route')}</button></p>}
+        </section>
+        <section className="panel planner campus-review">
+          <h3>{t('Review your journey')}</h3>
+          {legacyPreset&&pickup&&<RouteMap pickup={pickup} destination={valid?destination:null} onDestination={selectDestination}/>}
+          <div className="route-summary">
+            <div><MapPin size={19}/><span>{t('Pickup')}<strong>{pickup?.name||t('Choose pickup')}</strong></span></div>
+            <div><MapPin size={19}/><span>{t('Destination')}<strong>{destination?.name||t('Choose destination')}</strong></span></div>
+          </div>
+          {destination&&<button type="button" className="secondary favorite-destination" onClick={()=>favorite(destination.id)}>
+            <Star size={18} aria-hidden="true" fill={destinationIsFavourite?'currentColor':'none'}/>
+            {t(destinationIsFavourite?'Remove destination from favourites':'Add destination to favourites')}
+          </button>}
+          {legacyPreset&&valid&&<p className="fine-print">{t('Illustrative distance:')} {legacyQuote.distanceKm} km</p>}
+          <div className="fare"><div>
+            <small>{t(legacyPreset?(shared?'Estimated per person':'Estimated trip fare'):'Fixed campus fare')}</small>
+            <strong>{valid?money(presetEstimate):'—'}</strong>
+          </div><Wallet size={25}/></div>
+          {!legacyPreset&&<p className="fine-print">{t('RM3.00 total for any one-way campus journey.')}</p>}
+          <button className="primary" disabled={!valid||saving} onClick={savePlan}>{t(saving?'Saving…':approved&&profile?(editingId?'Update journey plan':'Save to My plans'):'Sign in to save plan')}<ArrowRight size={18}/></button>
+          {status&&<Notice kind="error">{status}</Notice>}
+          <p className="fine-print">{t('Saving creates a private journey plan, not a booking or payment. No driver is requested.')}</p>
+        </section>
+      </div>
+      <div className="section-head"><div><h2>{t('Favourite destinations')}</h2><p>{t('Favourites are stored on this browser only.')}</p></div></div>
+      {favouriteStops.length===0?<div className="panel favorite-empty"><Star size={19} aria-hidden="true"/><p>{t('Choose a destination and use the star in Review your journey.')}</p></div>:<div className="destinations">{favouriteStops.map(p=><DestinationCard key={p.id} p={p} favorites={favorites} onFavorite={favorite} onSelect={id=>{setDest(id);document.getElementById('planner')?.scrollIntoView({behavior:'smooth'})}}/>)}</div>}
+      </>}</>}
       {tab==='plans'&&<><div className="section-head plans-heading"><div><h1>{t('My journey plans')}</h1><p>{t('Your saved plans are private. They are not confirmed bookings.')}</p></div><div className="plan-actions">{approved&&profile&&<button className="secondary" onClick={()=>refresh(v=>v+1)}>{t('Refresh')}</button>}<button className="secondary" onClick={startNew}>{t('New plan')}</button></div></div>
       {loading||profileLoading?<section className="panel"><p role="status">{t('Loading saved plans…')}</p></section>:!approved||!profile?<section className="panel empty"><Bookmark size={38}/><h2>{t('Save your next journey')}</h2><p>{t('Sign in and complete your profile to save plans across devices.')}</p><button className="primary" onClick={()=>go('profile')}>{t('Go to account')}</button></section>:<>
       <RoadPlans key={user.id} t={t} user={user} revision={revision} onEdit={editRoad}/><div className="section-head"><h2>{t('Saved campus preset journeys')}</h2></div><div className="plan-stats">{[['Saved plans',plans.length],['Private plans',plans.filter(p=>p.rideType==='private').length],['Shared plans',plans.filter(p=>p.rideType==='shared').length]].map(([label,count])=><div className="panel stat-card" key={label}><span>{t(label)}</span><strong>{count}</strong></div>)}</div>

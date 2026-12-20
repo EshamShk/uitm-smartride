@@ -23,6 +23,15 @@
 .planner-mode{display:flex;gap:6px;max-width:420px;margin:0 0 18px;background:var(--soft);border:1px solid var(--border);border-radius:13px;padding:5px}
 .planner-mode button{flex:1;padding:11px 8px;color:var(--muted);border:1px solid transparent;border-radius:9px;font-weight:750;font-size:13px}
 .planner-mode button.selected{color:var(--purple);background:var(--card);border-color:var(--border);box-shadow:0 2px 7px #160c2910}
+.campus-grid{align-items:start}
+.campus-review .route-summary{margin:0}
+.campus-review .route-summary strong{overflow-wrap:anywhere}
+.campus-review .favorite-destination{justify-self:start;text-align:start}
+.campus-quick-picks{padding:10px 12px;border-bottom:1px solid var(--border)}
+.campus-quick-picks>span,.campus-stop-category{font-size:12px;font-weight:700;color:var(--muted)}
+.campus-quick-picks>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.campus-quick-picks .secondary{padding:5px 9px;min-height:34px;font-size:12px}
+.campus-stop-category{padding:8px 12px 3px}
 .road-unconfigured{display:flex;flex-direction:column;align-items:flex-start;gap:12px}.road-unconfigured svg{color:var(--purple)}.road-unconfigured code{font-size:12px;padding:8px;border-radius:6px;background:var(--soft)}
 .road-privacy{font-size:12px;color:var(--muted);line-height:1.65;padding:10px 0 16px}.road-privacy a{color:var(--purple);text-decoration:underline}
 .road-panel h2{font-size:20px;margin:0 0 8px}.road-location{display:flex;flex-direction:column;gap:8px;min-width:0}.road-search{display:flex;gap:6px;align-items:stretch}.road-search input{min-width:0;flex:1;width:100%;border:1px solid var(--border);border-radius:10px;padding:11px;background:var(--bg);color:var(--ink);font-size:13px}.road-search .secondary{display:flex;gap:5px;align-items:center;white-space:nowrap;padding:10px}
