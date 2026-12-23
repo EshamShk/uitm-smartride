@@ -1,4 +1,11 @@
+import { isCampusStop } from './places.js';
+
 const CAMPUS = 'uitm';
+export const CAMPUS_FARE = 3;
+
+export function getCampusFare(pickupId, destinationId) {
+  return pickupId !== destinationId && isCampusStop(pickupId) && isCampusStop(destinationId) ? CAMPUS_FARE : null;
+}
 
 export function distanceKm(p1, p2) {
   const km = Math.hypot(p2.x - p1.x, p2.y - p1.y) * 0.14;
