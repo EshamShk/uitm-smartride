@@ -9,6 +9,7 @@ import DemoRidePanel from './DemoRidePanel.jsx';
 import AdvanceBooking from './AdvanceBooking.jsx';
 import SavedPlaces from './SavedPlaces.jsx';
 import { demoRide, rideDemoEnabled } from './rideDemo.js';
+import { getRideDemoRole, isRideDemoTab } from './rideDemoAccess.js';
 import { favoriteIds, toggleFavorite, fieldsFromPlan } from './planner.js';
 import { ms } from './i18n.js';
 
@@ -18,8 +19,10 @@ const planColumns='id,pickup,destination,ride_type,passengers,estimate,departure
 
 const money = n => 'RM ' + Number(n).toFixed(2);
 const placeName = id => campusPlaces.find(p => p.id === id)?.name || places.find(p => p.id === id)?.name || 'Unknown location';
-const nav = [{ id:'home', label:'Explore', icon:House }, { id:'plans',label:'My plans',icon:Bookmark }, { id:'profile',label:'Account',icon:UserRound }, { id:'help',label:'Help & safety',icon:ShieldCheck }];
-if (rideDemoEnabled) nav.splice(2, 0, { id:'advance', label:'Advance', icon:CalendarDays }, { id:'driver',label:'Driver',icon:Car });
+const planningNav = [{ id:'home', label:'Explore', icon:House }, { id:'plans',label:'My plans',icon:Bookmark }];
+const accountNav = [{ id:'profile',label:'Account',icon:UserRound }, { id:'help',label:'Help & safety',icon:ShieldCheck }];
+const riderNav = { id:'advance', label:'Advance', icon:CalendarDays };
+const driverNav = { id:'driver', label:'Driver', icon:Car };
 const authMessage = error => ({
   invalid_credentials:'Email or password is incorrect.',
   email_not_confirmed:'Please verify your email using the link in your inbox, then sign in.',
@@ -96,13 +99,23 @@ export default function App(){
   const favorite=id=>setFavorites(old=>toggleFavorite(old,id));
   useEffect(()=>{localStorage.setItem('smart-language',lang);document.documentElement.lang=lang},[lang]);
   useEffect(()=>{localStorage.setItem('smart-favorites',JSON.stringify(favorites))},[favorites]);
-  const [tab,setTab]=useState('home'),[dark,setDark]=useState(()=>localStorage.getItem('smart-theme')==='dark'),[menu,setMenu]=useState(false);
+  const [requestedTab,setTab]=useState('home'),[dark,setDark]=useState(()=>localStorage.getItem('smart-theme')==='dark'),[menu,setMenu]=useState(false);
   const [user,setUser]=useState(null),[recovery,setRecovery]=useState(false),[loading,setLoading]=useState(configured),[profile,setProfile]=useState(null),[profileLoading,setProfileLoading]=useState(false),[plans,setPlans]=useState([]),[revision,refresh]=useState(0);
+  const [demoAccess, setDemoAccess] = useState(null);
   const [pickupId,setPickup]=useState(''),[destId,setDest]=useState(''),[shared,setShared]=useState(false),[pax,setPax]=useState(2),[when,setWhen]=useState(''),[status,setStatus]=useState(''),[saving,setSaving]=useState(false),[loadError,setLoadError]=useState('');
   useEffect(()=>{
     if(!configured)return;
     const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
-      const next=session?.user??null; if(currentUser.current!==(next?.id??null)){if(currentUser.current){setPickup('');setDest('');setShared(false);setPax(2);setWhen('');setPlannerMode('road')}setProfile(null);setPlans([]);setEditingId(null);setRoadEditing(null);setConfirmRemove(null);setFilter('all');setStatus('');currentUser.current=next?.id??null}
+      const next=session?.user??null;
+      const nextUserId=next?.id??null;
+      if (currentUser.current!==nextUserId) {
+        if(currentUser.current){setPickup('');setDest('');setShared(false);setPax(2);setWhen('');setPlannerMode('road')}
+        setProfile(null);setPlans([]);setEditingId(null);setRoadEditing(null);setConfirmRemove(null);setFilter('all');setStatus('');
+        setDemoAccess(null);
+        setAdvanceIntent(false);
+        setTab(previous=>isRideDemoTab(previous)?'home':previous);
+        currentUser.current=nextUserId;
+      }
       setUser(next);setLoading(false);
       if(event==='PASSWORD_RECOVERY'){setRecovery(true);setTab('profile')}
       if(event==='SIGNED_OUT'){setRecovery(false);setProfile(null);setPlans([])}
@@ -110,19 +123,23 @@ export default function App(){
     return ()=>subscription.unsubscribe();
   },[]);
   const approved=!!user?.email_confirmed_at&&validEmail(user?.email||'')&&!recovery;
-  const [demoAccess, setDemoAccess] = useState(null);
   const approvedUserId = approved ? user.id : null;
   useEffect(() => {
     if (!rideDemoEnabled || !approvedUserId) return;
     const controller = new AbortController();
+    const isCurrentAccount = () => !controller.signal.aborted && currentUser.current === approvedUserId;
     demoRide('status', null, null, controller.signal).then(state => {
-      if (!controller.signal.aborted) setDemoAccess({ owner: approvedUserId, role: state.role });
+      if (isCurrentAccount()) setDemoAccess({ owner: approvedUserId, role: state?.role });
     }).catch(() => {
-      if (!controller.signal.aborted) setDemoAccess(null);
+      if (isCurrentAccount()) setDemoAccess(null);
     });
     return () => controller.abort();
   }, [approvedUserId]);
-  const demoRider = approvedUserId && demoAccess?.owner === approvedUserId && demoAccess.role === 'rider';
+  const demoRole = getRideDemoRole(rideDemoEnabled, approvedUserId, demoAccess);
+  const demoRider = demoRole === 'rider';
+  const demoNav = demoRider ? riderNav : demoRole === 'driver' ? driverNav : null;
+  const nav = [...planningNav, ...(demoNav ? [demoNav] : []), ...accountNav];
+  const tab = !demoNav && isRideDemoTab(requestedTab) ? 'home' : requestedTab;
   useEffect(()=>{
     setProfile(null);setPlans([]);setLoadError('');
     if(!approved){setProfileLoading(false);return}
@@ -148,8 +165,8 @@ export default function App(){
   const destinationIsFavourite=destination&&favorites.includes(destination.id);
   const showPresetSaveFeedback=tab==='home'&&plannerMode!=='road';
   const go=id=>{if(id!=='home'||recovery)setAdvanceIntent(false);setTab(recovery?'profile':id);setMenu(false);setStatus('')};
-  const activeNav = tab === 'demo' ? 'driver' : tab;
-  const openNav = id => { if (id === 'home') setAdvanceIntent(false); go(id === 'driver' && rideDemoEnabled ? 'demo' : id); };
+  const activeNav = isRideDemoTab(tab) ? demoNav.id : tab;
+  const openNav = id => { if (id === 'home') setAdvanceIntent(false); go(id === 'driver' ? 'demo' : id); };
   const selectDestination=id=>setDest(id);
   function resetPreset(){setPickup('');setDest('');setShared(false);setPax(2);setWhen('')}
   function openRoadPlanner(){
@@ -265,15 +282,14 @@ export default function App(){
       {plans.length===0?<section className="panel empty"><CalendarDays size={40}/><h2>{t('Your next campus trip starts here.')}</h2><p>{t('Save a campus route to find it here later.')}</p><button className="primary" onClick={startNew}>{t('Explore routes')}</button></section>:<><div className="filter-row" aria-label={t('Filter plans')}>{[['all','All plans'],['private','Private'],['shared','Shared']].map(([value,label])=><button key={value} className={filter===value?'filter active':'filter'} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{t(label)}</button>)}</div>
       {visiblePlans.length===0?<div className="panel"><p>{t('No plans match this filter.')}</p></div>:<div className="plan-list">{visiblePlans.map(p=><article className="panel plan" key={p.id}><div className="section-icon"><CarFront/></div><div><h3>{placeName(p.pickup)} → {placeName(p.destination)}</h3><p>{t(p.rideType==='shared'?'Shared':'Private')} · {money(p.estimate)} {t('illustrative estimate')}</p><p><Clock3 size={15} className="inline-icon"/> {p.departure?p.departure.replace('T',' '):t('Flexible departure')}</p></div>{confirmRemove===p.id?<div className="remove-confirm"><small>{t('Remove this saved plan?')}</small><div className="plan-actions"><button className="secondary" onClick={()=>setConfirmRemove(null)} disabled={removing}>{t('Cancel')}</button><button className="danger-button" disabled={removing} onClick={()=>removePlan(p.id)}>{t('Confirm remove')}</button></div></div>:<div className="plan-actions"><button className="secondary" onClick={()=>editPlan(p)}><PencilLine size={16}/>{t('Edit')}</button><button className="secondary" onClick={()=>setConfirmRemove(p.id)}><Trash2 size={16}/>{t('Remove')}</button></div>}</article>)}</div>}</>}
       </>}</>}
-      {tab==='advance'&&rideDemoEnabled&&<AdvanceBooking key={approvedUserId||'guest'} t={t} userId={approvedUserId} onPlan={()=>startNew('advance')} onAccount={()=>go('profile')}/>}
-      {activeNav==='driver'&&rideDemoEnabled&&<div className="driver-workspace">
-        <div className="planner-mode driver-mode" role="group" aria-label={t('Driver options')}>
+      {demoNav&&isRideDemoTab(tab)&&<div className="driver-workspace">
+        <div className="planner-mode driver-mode" role="group" aria-label={t('Ride demo options')}>
           <button type="button" className={tab==='demo'?'selected':''} aria-pressed={tab==='demo'} onClick={()=>go('demo')}>{t('Demo rides')}</button>
-          <button type="button" className={tab==='driver'?'selected':''} aria-pressed={tab==='driver'} onClick={()=>go('driver')}>{t('Become a driver')}</button>
+          <button type="button" className={tab==='advance'?'selected':''} aria-pressed={tab==='advance'} onClick={()=>go('advance')}>{t('Advance')}</button>
         </div>
         {tab==='demo'
-          ? <DemoRidePanel key={approvedUserId||'guest'} t={t} user={approvedUserId} onExplore={()=>go('home')} onAccount={()=>go('profile')}/>
-          : <section className="panel"><h2>{t('Become a driver')}</h2><p>{t('Driver applications are closed during the pilot.')}</p></section>}
+          ? <DemoRidePanel key={approvedUserId} t={t} user={approvedUserId} onExplore={()=>go('home')} onAccount={()=>go('profile')}/>
+          : <AdvanceBooking key={approvedUserId} t={t} userId={approvedUserId} onPlan={()=>startNew('advance')} onAccount={()=>go('profile')}/>}
       </div>}
       {tab==='profile'&&<React.Fragment key={'account:'+(user?.id||'guest')}>
         <AccountPanel user={user} profile={profile} onProfile={data=>{if(currentUser.current===user?.id)setProfile(data)}} onRefresh={()=>refresh(v=>v+1)} recovery={recovery} onRecoveryComplete={()=>{setRecovery(false);setStatus('Password updated. Sign in again.')}} loading={loading||profileLoading}/>

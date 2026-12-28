@@ -27,12 +27,19 @@ Real ride booking and driver onboarding are unavailable. The app contains an iso
 
 Do not accept real trip requests or collect real driver documents through this application. Read [the production readiness checklist](docs/REAL_EHAILING_READINESS.md) before planning any launch.
 
-## Paired ride simulations on a development project
+## Journey planning and paired demos in one test build
 
 1. Use an isolated Supabase development project with the base schema installed. Apply `006_instant_ride_demo.sql` and then `007_advance_demo.sql` in the migrations directory. Advance Booking uses the same rider and driver membership as Demo rides. On an existing development project with a pair, keep those membership rows.
 2. For a new pair, have a Supabase administrator create one row in `private.ride_demo_sessions` and add two confirmed test-account user IDs to `private.ride_demo_members`, one with the `rider` role and one with the `driver` role. Use the same session ID for both rows.
-3. Set `VITE_SMARTRIDE_RIDE_DEMO=true` in the development build. Sign in using separate browser profiles for the rider and driver. Use **Driver → Demo rides** for instant rides and **Advance** for scheduled simulations. Use sample public journeys.
-4. For a student-facing journey-planning pilot, leave the flag at `false` and leave the simulation migrations out of its Supabase project.
+3. Set `VITE_SMARTRIDE_RIDE_DEMO=true` in `.env.local` and restart the dev server or rebuild for hosting. Each account uses the same app URL. Demo menus appear after Supabase confirms the signed-in account's membership.
+
+   | Account | Demo menu |
+   | --- | --- |
+   | Regular student | Journey planning, with no demo menu |
+   | Paired rider | **Advance** opens scheduled demos. **Demo rides** in the same menu shows instant ride status. Start either request with sample public stops in **Explore → Road route**. |
+   | Paired driver | **Driver** opens instant demos. **Advance** in the same menu opens scheduled requests for confirmation. |
+
+4. Test with a regular student and the two paired accounts in separate browser profiles. Check that both test accounts see the same demo request and that switching to a regular account removes demo access. Use an isolated Supabase test project for a hosted combined demo. For a planning-only deployment, use `VITE_SMARTRIDE_RIDE_DEMO=false`.
 
 ## Road previews and directions
 

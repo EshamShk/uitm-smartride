@@ -61,7 +61,7 @@ export const ms = {
   "Could not contact the map service. Try again.":"Perkhidmatan peta tidak dapat dihubungi. Cuba lagi.",
   "Become a driver":"Jadi pemandu",
   "Driver":"Pemandu",
-  "Driver options":"Pilihan pemandu",
+  "Ride demo options":"Pilihan demo perjalanan",
   "Driver applications are closed during the pilot.":"Permohonan pemandu ditutup sepanjang program rintis.",
   "Search public meeting points only. Search terms go to Photon and route coordinates go to OSRM. SmartRide does not use your live location.":"Cari tempat pertemuan awam sahaja. Istilah carian dihantar kepada Photon dan koordinat laluan dihantar kepada OSRM. SmartRide tidak menggunakan lokasi langsung anda.",
   "Sign in, verify your university email and complete your student profile before applying.":"Log masuk, sahkan e-mel universiti dan lengkapkan profil pelajar sebelum memohon.",
