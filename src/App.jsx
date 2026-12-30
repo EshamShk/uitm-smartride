@@ -8,7 +8,7 @@ import RoadPlanner, {RoadPlans} from './RoadPlanner.jsx';
 import DemoRidePanel from './DemoRidePanel.jsx';
 import AdvanceBooking from './AdvanceBooking.jsx';
 import SavedPlaces from './SavedPlaces.jsx';
-import { demoRide, rideDemoEnabled } from './rideDemo.js';
+import { demoRide, demoRideError, rideDemoEnabled } from './rideDemo.js';
 import { getRideDemoRole, isRideDemoTab } from './rideDemoAccess.js';
 import { favoriteIds, toggleFavorite, fieldsFromPlan } from './planner.js';
 import { ms } from './i18n.js';
@@ -95,6 +95,8 @@ export default function App(){
   const [removing,setRemoving]=useState(false);
   const [plannerMode,setPlannerMode]=useState('road'),[roadEditing,setRoadEditing]=useState(null);
   const [campusOrder,setCampusOrder]=useState(null);
+  const [campusOrdering,setCampusOrdering]=useState(false);
+  const campusRequest=useRef(null);
   const [advanceIntent, setAdvanceIntent] = useState(false);
   const currentUser=useRef(null);
   const favorite=id=>setFavorites(old=>toggleFavorite(old,id));
@@ -112,6 +114,8 @@ export default function App(){
       if (currentUser.current!==nextUserId) {
         if(currentUser.current){setPickup('');setDest('');setShared(false);setPax(2);setWhen('');setPlannerMode('road')}
         setProfile(null);setPlans([]);setEditingId(null);setRoadEditing(null);setConfirmRemove(null);setFilter('all');setStatus('');
+        campusRequest.current?.abort();
+        setCampusOrdering(false);
         setDemoAccess(null);
         setAdvanceIntent(false);
         setTab(previous=>isRideDemoTab(previous)?'home':previous);
@@ -180,11 +184,31 @@ export default function App(){
     if (legacyPreset) { resetPreset();setEditingId(null); }
     setPlannerMode('preset');setRoadEditing(null);setStatus('');
   }
-  function orderCampusRide(){
-    if (!valid || !pickup || !destination || !demoRider) return;
-    setCampusOrder({ pickup: pickup.name + ' UiTM Shah Alam', destination: destination.name + ' UiTM Shah Alam' });
-    setRoadEditing(null);setEditingId(null);setAdvanceIntent(false);setPlannerMode('road');setStatus('');
-    document.getElementById('planner')?.scrollIntoView({behavior:'smooth'});
+  async function orderCampusRide(){
+    if (!valid || !pickup || !destination || !demoRider || campusRequest.current) return;
+    const owner=user?.id;
+    const controller=new AbortController();
+    campusRequest.current=controller;
+    setCampusOrdering(true);setStatus('');
+    try {
+      const state=await demoRide('status',null,null,controller.signal);
+      if (controller.signal.aborted) return;
+      if (!['idle','completed','cancelled','expired'].includes(state.status)) {
+        setStatus('You already have an active demo ride. Open Demo rides to check it.');
+        return;
+      }
+      await demoRide('request',state.version,{
+        kind:'campus',pickupId,destinationId:destId,travellers:shared?pax:1
+      },controller.signal);
+      if (!controller.signal.aborted && currentUser.current===owner) go('demo');
+    } catch(error) {
+      if (!controller.signal.aborted) setStatus(error?.code==='PT400'
+        ? 'Campus ordering requires the latest demo database update. Contact the project setup person.'
+        : demoRideError(error));
+    } finally {
+      if (campusRequest.current===controller) campusRequest.current=null;
+      setCampusOrdering(false);
+    }
   }
   function cancelPresetEditing(){
     resetPreset();setEditingId(null);setPlannerMode('preset');go('plans');
@@ -277,8 +301,8 @@ export default function App(){
             <strong>{valid?money(presetEstimate):'—'}</strong>
           </div><Wallet size={25}/></div>
           {!legacyPreset&&<p className="fine-print">{t('RM3.00 total for any one-way campus journey.')}</p>}
-          {!legacyPreset&&demoRider&&!editingId&&<><button type="button" className="primary" disabled={!valid||saving} onClick={orderCampusRide}><CarFront size={18}/>{t('Order now (demo)')}</button><p className="fine-print">{t('Select matching public meeting points to order. The road fare estimate applies to this demo request.')}</p></>}
-          <button className="primary" disabled={!valid||saving} onClick={savePlan}>{t(saving?'Saving…':approved&&profile?(editingId?'Update journey plan':'Save to My plans'):'Sign in to save plan')}<ArrowRight size={18}/></button>
+          {!legacyPreset&&demoRider&&!editingId&&<><button type="button" className="primary" disabled={!valid||saving||campusOrdering} onClick={orderCampusRide}><CarFront size={18}/>{t(campusOrdering?'Requesting demo ride…':'Order now – RM3 (demo)')}</button><p className="fine-print">{t('Send these campus stops to your paired demo driver immediately.')}</p></>}
+          <button className="primary" disabled={!valid||saving||campusOrdering} onClick={savePlan}>{t(saving?'Saving…':approved&&profile?(editingId?'Update journey plan':'Save to My plans'):'Sign in to save plan')}<ArrowRight size={18}/></button>
           {status&&<Notice kind="error">{status}</Notice>}
           <p className="fine-print">{t('Saving creates a private journey plan, not a booking or payment. No driver is requested.')}</p>
         </section>

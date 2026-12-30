@@ -1,5 +1,10 @@
 // English is the default. Place names and personal information are never translated.
 export const ms = {
+  'Order now – RM3 (demo)':'Pesan sekarang – RM3 (demo)',
+  'Send these campus stops to your paired demo driver immediately.':'Hantar lokasi kampus ini kepada pemandu demo yang dipadankan dengan segera.',
+  'Campus fare':'Tambang kampus',
+  'You already have an active demo ride. Open Demo rides to check it.':'Anda sudah mempunyai perjalanan demo aktif. Buka Demo rides untuk menyemaknya.',
+  'Campus ordering requires the latest demo database update. Contact the project setup person.':'Pesanan kampus memerlukan kemas kini pangkalan data demo terkini. Hubungi penyelaras projek.',
   'Order now (demo)':'Pesan sekarang (demo)',
   'Select matching public meeting points to order. The road fare estimate applies to this demo request.':'Sahkan tempat pertemuan awam yang sepadan dan anggaran tambang jalan sebelum menghantar permintaan demo.',
   'Enable phone alerts':'Dayakan amaran telefon',
