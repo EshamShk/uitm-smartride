@@ -1,5 +1,14 @@
 // English is the default. Place names and personal information are never translated.
 export const ms = {
+  'Order now (demo)':'Pesan sekarang (demo)',
+  'Select matching public meeting points to order. The road fare estimate applies to this demo request.':'Sahkan tempat pertemuan awam yang sepadan dan anggaran tambang jalan sebelum menghantar permintaan demo.',
+  'Enable phone alerts':'Dayakan amaran telefon',
+  'Keep Demo rides open to receive incoming requests. Phone alerts require browser permission.':'Biarkan halaman Demo rides terbuka untuk menerima permintaan. Amaran telefon memerlukan kebenaran pelayar.',
+  'New ride request. Review the trip and accept when ready.':'Permintaan perjalanan baharu. Semak perjalanan dan terima apabila bersedia.',
+  'Alerts are enabled while this screen is open.':'Amaran diaktifkan semasa halaman ini terbuka.',
+  'Notifications are unavailable or permission was not granted. In-app alerts still work.':'Notifikasi tidak tersedia atau kebenaran tidak diberikan. Amaran dalam aplikasi masih berfungsi.',
+  'Notifications are unavailable. In-app alerts still work.':'Notifikasi tidak tersedia. Amaran dalam aplikasi masih berfungsi.',
+  'Phone alert could not be shown. Keep this screen open for incoming requests.':'Amaran telefon tidak dapat dipaparkan. Biarkan halaman ini terbuka untuk menerima permintaan.',
   'Explore':'Terokai','My plans':'Pelan saya','Account':'Akaun','Help & safety':'Bantuan & keselamatan',
   'UiTM campus mobility':'Mobiliti kampus UiTM','Campus pilot':'Rintis kampus','Light mode':'Mod cerah','Dark mode':'Mod gelap','Toggle menu':'Buka menu','Language':'Bahasa','Sign in':'Log masuk','Sign out':'Log keluar',
   'Built around campus life':'Untuk warga kampus','Plan your journey':'Rancang perjalanan',
