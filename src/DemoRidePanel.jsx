@@ -100,7 +100,8 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
 
   const rider = ride?.role === 'rider';
   const driverAction = ride?.role === 'driver' ? driverActions[ride.status] : null;
-  const estimate = ride?.route ? roadFare(ride.route.distanceM, ride.route.travellers).total : null;
+  const campus = ride?.route?.kind === 'campus';
+  const estimate = ride?.route ? (campus ? 3 : roadFare(ride.route.distanceM, ride.route.travellers).total) : null;
 
   return <section className="panel demo-ride">
     <div className="section-icon"><CarFront/></div>
@@ -125,7 +126,7 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
         <div><span className="journey-stop start"><MapPin size={18}/></span><span><small>{t('Pickup')}</small><strong>{ride.route.pickup}</strong></span></div>
         <div><span className="journey-stop end"><MapPin size={18}/></span><span><small>{t('Destination')}</small><strong>{ride.route.destination}</strong></span></div>
         <div className="demo-ride-estimate">
-          {(ride.route.distanceM / 1000).toFixed(2)} km · {Math.max(1, Math.round(ride.route.durationS / 60))} min · RM {estimate.toFixed(2)} {t('illustrative estimate')}
+          {campus ? <>{t('Campus fare')} · RM {estimate.toFixed(2)}</> : <>{(ride.route.distanceM / 1000).toFixed(2)} km · {Math.max(1, Math.round(ride.route.durationS / 60))} min · RM {estimate.toFixed(2)} {t('illustrative estimate')}</>
         </div>
       </div>}
       {rider && retryStatuses.includes(ride.status) && <button className="primary" onClick={onExplore}>{t('Plan your journey')}</button>}
