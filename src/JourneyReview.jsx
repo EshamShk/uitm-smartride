@@ -48,7 +48,7 @@ export default function JourneyReview({ t, pickup, destination, route, shared, p
     </div>
     <div className="review-actions">
       <div className="review-total"><span>{t('Estimated personal cost')}{shared && <small>{t('Split among travellers')}</small>}</span><strong>{rm(review.personalEstimate)}</strong></div>
-      {onRequestDemo && <button type="button" className="primary" disabled={busy || (scheduled && !departure)} onClick={onRequestDemo}>{scheduled ? <CalendarDays size={18}/> : <CarFront size={18}/>}{t(scheduled ? (requesting ? 'Scheduling…' : 'Book later') : (requesting ? 'Requesting demo ride…' : 'Request demo ride'))}</button>}
+      {onRequestDemo && <button type="button" className="primary" disabled={busy || (scheduled && !departure)} onClick={onRequestDemo}>{scheduled ? <CalendarDays size={18}/> : <CarFront size={18}/>}{t(scheduled ? (requesting ? 'Scheduling…' : 'Book later') : (requesting ? 'Requesting demo ride…' : 'Order now (demo)'))}</button>}
       <div className="review-action-buttons">
         <button type="button" className="secondary" disabled={busy} onClick={onBack}>{t('Back to planner')}</button>
         <button type="button" className={onRequestDemo ? 'secondary' : 'primary'} disabled={busy} onClick={onSave}><Bookmark size={18}/>{t(saving ? 'Saving…' : !canSave ? 'Sign in to save plan' : editing ? 'Update journey plan' : 'Save to My plans')}<ArrowRight size={17}/></button>

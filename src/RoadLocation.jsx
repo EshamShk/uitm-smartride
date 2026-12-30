@@ -5,13 +5,13 @@ import { placeName } from './savedPlaces.js';
 
 const suggestions = ['UiTM Shah Alam', 'Central i-City Shah Alam', 'KTM Shah Alam'];
 
-export default function RoadLocation({ label, value, onChange, t, disabled, showShortcuts = false, saved = [], recent = [] }) {
-  const [query, setQuery] = useState(value?.label || '');
+export default function RoadLocation({ label, value, onChange, t, disabled, initialQuery = '', showShortcuts = false, saved = [], recent = [] }) {
+  const [query, setQuery] = useState(value?.label || initialQuery);
   const [results, setResults] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const request = useRef(null);
-  useEffect(() => { setQuery(value?.label || ''); setResults([]); setError(''); }, [value?.label, value?.lat, value?.lon]);
+  useEffect(() => { setQuery(value?.label || initialQuery); setResults([]); setError(''); }, [value?.label, value?.lat, value?.lon, initialQuery]);
   useEffect(() => () => request.current?.abort(), []);
 
   async function search(text) {

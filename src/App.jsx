@@ -94,6 +94,7 @@ export default function App(){
   const [favorites,setFavorites]=useState(readFavorites),[editingId,setEditingId]=useState(null),[confirmRemove,setConfirmRemove]=useState(null),[filter,setFilter]=useState('all');
   const [removing,setRemoving]=useState(false);
   const [plannerMode,setPlannerMode]=useState('road'),[roadEditing,setRoadEditing]=useState(null);
+  const [campusOrder,setCampusOrder]=useState(null);
   const [advanceIntent, setAdvanceIntent] = useState(false);
   const currentUser=useRef(null);
   const favorite=id=>setFavorites(old=>toggleFavorite(old,id));
@@ -170,19 +171,27 @@ export default function App(){
   const selectDestination=id=>setDest(id);
   function resetPreset(){setPickup('');setDest('');setShared(false);setPax(2);setWhen('')}
   function openRoadPlanner(){
+    setCampusOrder(null);
     if (legacyPreset) resetPreset();
     setPlannerMode('road');setEditingId(null);setStatus('');
   }
   function openCampusPresets(){
+    setCampusOrder(null);
     if (legacyPreset) { resetPreset();setEditingId(null); }
     setPlannerMode('preset');setRoadEditing(null);setStatus('');
+  }
+  function orderCampusRide(){
+    if (!valid || !pickup || !destination || !demoRider) return;
+    setCampusOrder({ pickup: pickup.name + ' UiTM Shah Alam', destination: destination.name + ' UiTM Shah Alam' });
+    setRoadEditing(null);setEditingId(null);setAdvanceIntent(false);setPlannerMode('road');setStatus('');
+    document.getElementById('planner')?.scrollIntoView({behavior:'smooth'});
   }
   function cancelPresetEditing(){
     resetPreset();setEditingId(null);setPlannerMode('preset');go('plans');
   }
-  function startNew(mode){setPlannerMode('road');setRoadEditing(null);setEditingId(null);resetPreset();setAdvanceIntent(mode==='advance');go('home')}
-  function editPlan(plan){setPlannerMode(isCampusStop(plan.pickup)?'preset':'legacy');setRoadEditing(null);const f=fieldsFromPlan(plan);setEditingId(plan.id);setPickup(f.pickup);setDest(f.destination);setShared(f.shared);setPax(f.shared?f.passengers:2);setWhen(f.departure);go('home')}
-  function editRoad(plan){setEditingId(null);setRoadEditing(plan);setPlannerMode('road');go('home')}
+  function startNew(mode){setCampusOrder(null);setPlannerMode('road');setRoadEditing(null);setEditingId(null);resetPreset();setAdvanceIntent(mode==='advance');go('home')}
+  function editPlan(plan){setCampusOrder(null);setPlannerMode(isCampusStop(plan.pickup)?'preset':'legacy');setRoadEditing(null);const f=fieldsFromPlan(plan);setEditingId(plan.id);setPickup(f.pickup);setDest(f.destination);setShared(f.shared);setPax(f.shared?f.passengers:2);setWhen(f.departure);go('home')}
+  function editRoad(plan){setCampusOrder(null);setEditingId(null);setRoadEditing(plan);setPlannerMode('road');go('home')}
   useEffect(()=>{if(tab==='home'&&(editingId||roadEditing||advanceIntent))document.getElementById('planner')?.scrollIntoView({behavior:'smooth'})},[tab,editingId,roadEditing,advanceIntent]);
   const visiblePlans=filter==='all'?plans:plans.filter(p=>p.rideType===filter);
   async function savePlan(){
@@ -232,7 +241,7 @@ export default function App(){
         <p>{t(plannerMode==='road'?'Search public locations and estimate a road-based journey.':legacyPreset?'Edit your earlier saved journey.':'Pick your stops within UiTM Shah Alam’s main campus.')}</p>
       </div></div>
       <div className="planner-mode journey-mode" role="group" aria-label={t('Journey planner mode')}><button className={plannerMode==='road'?'selected':''} aria-pressed={plannerMode==='road'} onClick={openRoadPlanner}>{t('Road route')}</button><button className={plannerMode==='preset'?'selected':''} aria-pressed={plannerMode==='preset'} onClick={openCampusPresets}>{t('Campus presets')}</button></div>
-      {plannerMode==='road'?<RoadPlanner key={(user?.id||'guest')+':'+(roadEditing?.id||'new')} t={t} user={user} approved={approved} profile={profile} editing={roadEditing} planAhead={advanceIntent&&demoRider} onAccount={()=>go('profile')} onDemoRequested={demoRider ? owner => { if (currentUser.current === owner) go('demo'); } : undefined} onAdvanceBooked={demoRider ? owner => { if (currentUser.current === owner) go('advance'); } : undefined} onSaved={owner=>{if(currentUser.current===owner){setRoadEditing(null);go('plans');setStatus('Journey plan saved. No ride has been booked.')}}} onCancel={()=>{setRoadEditing(null);go('plans')}}/>:<>
+      {plannerMode==='road'?<RoadPlanner key={(user?.id||'guest')+':'+(roadEditing?.id||'new')} t={t} user={user} approved={approved} profile={profile} editing={roadEditing} campusOrder={campusOrder} planAhead={advanceIntent&&demoRider} onAccount={()=>go('profile')} onDemoRequested={demoRider ? owner => { if (currentUser.current === owner) go('demo'); } : undefined} onAdvanceBooked={demoRider ? owner => { if (currentUser.current === owner) go('advance'); } : undefined} onSaved={owner=>{if(currentUser.current===owner){setRoadEditing(null);go('plans');setStatus('Journey plan saved. No ride has been booked.')}}} onCancel={()=>{setRoadEditing(null);go('plans')}}/>:<>
       <div className="planner-grid campus-grid">
         <section className="panel planner">
           <h2>{t(legacyPreset?'Earlier saved journey':'Campus trips for RM3')}</h2>
@@ -268,6 +277,7 @@ export default function App(){
             <strong>{valid?money(presetEstimate):'—'}</strong>
           </div><Wallet size={25}/></div>
           {!legacyPreset&&<p className="fine-print">{t('RM3.00 total for any one-way campus journey.')}</p>}
+          {!legacyPreset&&demoRider&&!editingId&&<><button type="button" className="primary" disabled={!valid||saving} onClick={orderCampusRide}><CarFront size={18}/>{t('Order now (demo)')}</button><p className="fine-print">{t('Select matching public meeting points to order. The road fare estimate applies to this demo request.')}</p></>}
           <button className="primary" disabled={!valid||saving} onClick={savePlan}>{t(saving?'Saving…':approved&&profile?(editingId?'Update journey plan':'Save to My plans'):'Sign in to save plan')}<ArrowRight size={18}/></button>
           {status&&<Notice kind="error">{status}</Notice>}
           <p className="fine-print">{t('Saving creates a private journey plan, not a booking or payment. No driver is requested.')}</p>

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CarFront, MapPin } from 'lucide-react';
+import { Bell, CarFront, MapPin } from 'lucide-react';
 import { demoRide, demoRideError } from './rideDemo.js';
 import { roadFare } from './road.js';
+import { alertPermission, enableRideAlerts, notifyDriver } from './rideAlerts.js';
 
 const statusLabels = {
   idle: 'Ready', searching: 'Searching for a demo driver', accepted: 'Accepted',
@@ -24,8 +25,12 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const request = useRef(null);
+  const lastAlert = useRef(null);
+  const [permission, setPermission] = useState(alertPermission);
+  const [alertMessage, setAlertMessage] = useState('');
 
   useEffect(() => {
+    lastAlert.current = null;
     if (!user) return;
     const controller = new AbortController();
     async function poll() {
@@ -53,6 +58,26 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
       window.clearInterval(timer);
     };
   }, [user]);
+
+  useEffect(() => {
+    if (ride?.role !== 'driver' || ride.status !== 'searching' || permission !== 'granted') return;
+    const key = String(ride.version);
+    if (lastAlert.current === key) return;
+    lastAlert.current = key;
+    notifyDriver().catch(() => setAlertMessage('Phone alert could not be shown. Keep this screen open for incoming requests.'));
+  }, [ride, permission]);
+
+  async function turnOnAlerts() {
+    try {
+      const result = await enableRideAlerts();
+      setPermission(result);
+      setAlertMessage(result === 'granted'
+        ? 'Alerts are enabled while this screen is open.'
+        : 'Notifications are unavailable or permission was not granted. In-app alerts still work.');
+    } catch {
+      setAlertMessage('Notifications are unavailable. In-app alerts still work.');
+    }
+  }
 
   async function change(action) {
     if (busy || !ride) return;
@@ -85,6 +110,12 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
     {connectionError && <p className="notice error" role="alert">{t(connectionError)}</p>}
     {actionError && <p className="notice error" role="alert">{t(actionError)}</p>}
     {user && !ride && !connectionError && <p role="status">{t('Loading demo ride…')}</p>}
+    {ride?.role === 'driver' && <div className="driver-alert-controls">
+      {permission !== 'granted' && <button type="button" className="secondary" onClick={turnOnAlerts}><Bell size={18}/>{t('Enable phone alerts')}</button>}
+      <p className="fine-print">{t('Keep Demo rides open to receive incoming requests. Phone alerts require browser permission.')}</p>
+      {alertMessage && <p role="status" className="fine-print">{t(alertMessage)}</p>}
+      {ride.status === 'searching' && <div className="notice" role="alert"><Bell size={18}/> {t('New ride request. Review the trip and accept when ready.')}</div>}
+    </div>}
     {ride && <>
       <div className="demo-ride-status" role="status">
         <span>{t(rider ? 'Passenger simulation' : 'Driver simulation')}</span>

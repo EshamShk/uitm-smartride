@@ -21,7 +21,7 @@ function loadRecentPlaces(key) {
   }
 }
 
-export default function RoadPlanner({t,user,approved,profile,editing,planAhead,onAccount,onSaved,onCancel,onDemoRequested,onAdvanceBooked}){
+export default function RoadPlanner({t,user,approved,profile,editing,campusOrder,planAhead,onAccount,onSaved,onCancel,onDemoRequested,onAdvanceBooked}){
   const owner = approved && profile && mapConfigured ? user.id : null;
   const { places: savedPlaces } = useSavedRoadPlaces(owner);
   const recentKey = 'smartride-recent-road-places:' + (user?.id || 'guest');
@@ -106,9 +106,10 @@ export default function RoadPlanner({t,user,approved,profile,editing,planAhead,o
     : t('Search public meeting points only. Search terms go to Photon and route coordinates go to OSRM. SmartRide does not use your live location.')}</div><div className="planner-grid road-grid">
     <section className="panel planner road-panel">
       <h2>{t(editing?'Edit road journey':planAhead?'Plan an advance journey':'Plan a road journey')}</h2>
-      <RoadLocation label="Pickup" value={pickup} onChange={v=>select(setPickup,v)} t={t} disabled={busy||saving} showShortcuts saved={savedPlaces} recent={recent}/>
+      {campusOrder&&<p className="notice" role="status">{t('Select matching public meeting points to order. The road fare estimate applies to this demo request.')}</p>}
+      <RoadLocation initialQuery={campusOrder?.pickup} label="Pickup" value={pickup} onChange={v=>select(setPickup,v)} t={t} disabled={busy||saving} showShortcuts saved={savedPlaces} recent={recent}/>
       <button type="button" className="secondary road-swap" disabled={!pickup||!destination||busy||saving} onClick={()=>{setPickup(destination);setDestination(pickup);setRoute(null);setError('');setReviewOpen(false)}}><ArrowLeftRight size={17}/>{t('Swap pickup and destination')}</button>
-      <RoadLocation label="Destination" value={destination} onChange={v=>select(setDestination,v)} t={t} disabled={busy||saving} showShortcuts saved={savedPlaces} recent={recent}/>
+      <RoadLocation initialQuery={campusOrder?.destination} label="Destination" value={destination} onChange={v=>select(setDestination,v)} t={t} disabled={busy||saving} showShortcuts saved={savedPlaces} recent={recent}/>
       {pickup&&destination&&!valid&&<p className="road-error">{t('Choose a different destination.')}</p>}
       <button type="button" className="primary" disabled={!valid||busy||saving} onClick={calculate}><Route size={18}/>{t(busy?'Calculating road route…':'Calculate road route')}</button>
       <div className="ride-options"><button type="button" className={!shared?'ride-option selected':'ride-option'} onClick={()=>setShared(false)} disabled={saving}><CarFront/><strong>{t('Private')}</strong><small>{t('Individual trip')}</small></button><button type="button" className={shared?'ride-option selected':'ride-option'} onClick={()=>setShared(true)} disabled={saving}><Users/><strong>{t('Shared')}</strong><small>{t('Split estimate')}</small></button></div>
