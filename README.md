@@ -27,6 +27,10 @@ Real ride booking and driver onboarding are unavailable. The app contains an iso
 
 Do not accept real trip requests or collect real driver documents through this application. Read [the production readiness checklist](docs/REAL_EHAILING_READINESS.md) before planning any launch.
 
+## Direct campus demo orders
+
+After applying the paired demo migrations, apply `supabase/migrations/010_campus_ride_demo.sql` to the same development project. This extends the existing ride demo with campus stops and a fixed RM3 total fare. Rebuild and deploy the app with the demo enabled. A paired rider can select two Campus presets and tap **Order now – RM3 (demo)**. The paired driver can view and accept the request in **Driver → Demo rides**. Saving a plan remains separate from ordering. This demo still supports one active ride per pair.
+
 ## Journey planning and paired demos in one test build
 
 1. Use an isolated Supabase development project with the base schema installed. Apply `006_instant_ride_demo.sql` and then `007_advance_demo.sql` in the migrations directory. Advance Booking uses the same rider and driver membership as Demo rides. On an existing development project with a pair, keep those membership rows.
