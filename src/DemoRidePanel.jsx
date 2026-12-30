@@ -126,7 +126,7 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
         <div><span className="journey-stop start"><MapPin size={18}/></span><span><small>{t('Pickup')}</small><strong>{ride.route.pickup}</strong></span></div>
         <div><span className="journey-stop end"><MapPin size={18}/></span><span><small>{t('Destination')}</small><strong>{ride.route.destination}</strong></span></div>
         <div className="demo-ride-estimate">
-          {campus ? <>{t('Campus fare')} · RM {estimate.toFixed(2)}</> : <>{(ride.route.distanceM / 1000).toFixed(2)} km · {Math.max(1, Math.round(ride.route.durationS / 60))} min · RM {estimate.toFixed(2)} {t('illustrative estimate')}</>
+          {campus ? <>{t('Campus fare')} · RM {estimate.toFixed(2)}</> : <>{(ride.route.distanceM / 1000).toFixed(2)} km · {Math.max(1, Math.round(ride.route.durationS / 60))} min · RM {estimate.toFixed(2)} {t('illustrative estimate')}</>}
         </div>
       </div>}
       {rider && retryStatuses.includes(ride.status) && <button className="primary" onClick={onExplore}>{t('Plan your journey')}</button>}
