@@ -274,3 +274,12 @@
 .saved-place-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px 14px}
 .saved-place-row h3,.saved-place-row p{overflow-wrap:anywhere}
 .saved-place-row p{font-size:13px}
+
+/* The supplied SmartRide mark is shared by the sidebar and mobile header. */
+.smartride-mark{display:block;object-fit:contain;background:#f7f7f7;border-radius:12px;flex-shrink:0}
+.brand-mark{width:46px;height:46px}
+.header-location{display:flex;align-items:center;gap:9px}
+.header-mark{display:none}
+@media(max-width:700px){
+  .header-mark{display:block;width:34px;height:34px;border-radius:9px}
+}
