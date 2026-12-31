@@ -1,5 +1,15 @@
 // English is the default. Place names and personal information are never translated.
 export const ms = {
+  'Review route':'Semak laluan',
+  'Review job route':'Semak laluan tempahan',
+  'Check the pickup and destination before accepting.':'Semak lokasi jemputan dan destinasi sebelum menerima tempahan.',
+  'Select matching public meeting points to preview the road route. Search terms and route coordinates are sent to the map service.':'Pilih tempat pertemuan awam yang sepadan untuk melihat laluan jalan. Istilah carian dan koordinat laluan dihantar kepada perkhidmatan peta.',
+  'Show route on map':'Paparkan laluan pada peta',
+  'View route in Google Maps':'Lihat laluan dalam Google Maps',
+  'Navigate to pickup':'Navigasi ke lokasi jemputan',
+  'Navigate to destination':'Navigasi ke destinasi',
+  'Back to jobs':'Kembali ke tempahan',
+  'Close':'Tutup',
   'Current ride':'Perjalanan semasa',
   'No current ride.':'Tiada perjalanan semasa.',
   'Next accepted jobs':'Tempahan seterusnya yang diterima',
