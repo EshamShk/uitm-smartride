@@ -1,5 +1,13 @@
 // English is the default. Place names and personal information are never translated.
 export const ms = {
+  'Current ride':'Perjalanan semasa',
+  'No current ride.':'Tiada perjalanan semasa.',
+  'Next accepted jobs':'Tempahan seterusnya yang diterima',
+  'Incoming requests':'Permintaan masuk',
+  'Incoming request':'Permintaan masuk',
+  'Accept next job':'Terima tempahan seterusnya',
+  'Complete the current ride before picking up the next passenger.':'Selesaikan perjalanan semasa sebelum mengambil penumpang seterusnya.',
+  'Accepted — driver finishing another ride':'Diterima — pemandu sedang menyelesaikan perjalanan lain',
   'Order now – RM3 (demo)':'Pesan sekarang – RM3 (demo)',
   'Send these campus stops to your paired demo driver immediately.':'Hantar lokasi kampus ini kepada pemandu demo yang dipadankan dengan segera.',
   'Campus fare':'Tambang kampus',
