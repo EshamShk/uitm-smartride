@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CarFront, MapPin } from 'lucide-react';
 import { demoRide, demoRideError } from './rideDemo.js';
 import { roadFare } from './road.js';
+import DriverJobQueue from './DriverJobQueue.jsx';
 import { alertPermission, enableRideAlerts, notifyDriver } from './rideAlerts.js';
 
 const statusLabels = {
@@ -25,21 +26,23 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const request = useRef(null);
-  const lastAlert = useRef(null);
+  const lastAlert = useRef(new Set());
+  const revision = useRef(0);
   const [permission, setPermission] = useState(alertPermission);
   const [alertMessage, setAlertMessage] = useState('');
 
   useEffect(() => {
-    lastAlert.current = null;
+    lastAlert.current = new Set();
     if (!user) return;
     const controller = new AbortController();
     async function poll() {
-      if (inFlight.current) return;
+      if (inFlight.current || request.current) return;
+      const pollRevision = revision.current;
       inFlight.current = true;
       try {
         const state = await demoRide('status', null, null, controller.signal);
-        if (controller.signal.aborted) return;
-        setRide(current => current && current.version > state.version ? current : state);
+        if (controller.signal.aborted || pollRevision !== revision.current) return;
+        setRide(current => current?.role === 'driver' ? state : current && current.version > state.version ? current : state);
         setConnectionError('');
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -60,11 +63,13 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
   }, [user]);
 
   useEffect(() => {
-    if (ride?.role !== 'driver' || ride.status !== 'searching' || permission !== 'granted') return;
-    const key = String(ride.version);
-    if (lastAlert.current === key) return;
-    lastAlert.current = key;
-    notifyDriver().catch(() => setAlertMessage('Phone alert could not be shown. Keep this screen open for incoming requests.'));
+    if (ride?.role !== 'driver' || permission !== 'granted') return;
+    const keys = Array.isArray(ride.jobs)
+      ? ride.jobs.filter(job => job.status === 'searching').map(job => job.id)
+      : ride.status === 'searching' ? [String(ride.version)] : [];
+    const hasNew = keys.some(key => !lastAlert.current.has(key));
+    lastAlert.current = new Set(keys);
+    if (hasNew) notifyDriver().catch(() => setAlertMessage('Phone alert could not be shown. Keep this screen open for incoming requests.'));
   }, [ride, permission]);
 
   async function turnOnAlerts() {
@@ -79,27 +84,30 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
     }
   }
 
-  async function change(action) {
-    if (busy || !ride) return;
+  async function change(action, job = null) {
+    if (busy || !ride || request.current) return;
+    revision.current += 1;
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
     setActionError('');
     try {
-      const state = await demoRide(action, ride.version, null, controller.signal);
+      const state = await demoRide(action, job?.version ?? ride.version, job ? { jobId: job.id } : null, controller.signal);
       if (!controller.signal.aborted) {
-        setRide(current => current && current.version > state.version ? current : state);
+        setRide(current => current?.role === 'driver' ? state : current && current.version > state.version ? current : state);
         setConnectionError('');
       }
     } catch (error) {
       if (!controller.signal.aborted) setActionError(demoRideError(error));
     } finally {
+      if (request.current === controller) request.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
   }
 
   const rider = ride?.role === 'rider';
-  const driverAction = ride?.role === 'driver' ? driverActions[ride.status] : null;
+  const hasQueue = ride?.role === 'driver' && Array.isArray(ride.jobs);
+  const driverAction = ride?.role === 'driver' && !hasQueue ? driverActions[ride.status] : null;
   const campus = ride?.route?.kind === 'campus';
   const estimate = ride?.route ? (campus ? 3 : roadFare(ride.route.distanceM, ride.route.travellers).total) : null;
 
@@ -115,12 +123,13 @@ export default function DemoRidePanel({ t, user, onExplore, onAccount }) {
       {permission !== 'granted' && <button type="button" className="secondary" onClick={turnOnAlerts}><Bell size={18}/>{t('Enable phone alerts')}</button>}
       <p className="fine-print">{t('Keep Demo rides open to receive incoming requests. Phone alerts require browser permission.')}</p>
       {alertMessage && <p role="status" className="fine-print">{t(alertMessage)}</p>}
-      {ride.status === 'searching' && <div className="notice" role="alert"><Bell size={18}/> {t('New ride request. Review the trip and accept when ready.')}</div>}
+      {!hasQueue && ride.status === 'searching' && <div className="notice" role="alert"><Bell size={18}/> {t('New ride request. Review the trip and accept when ready.')}</div>}
     </div>}
-    {ride && <>
+    {hasQueue && <DriverJobQueue jobs={ride.jobs} t={t} onAction={change} disabled={busy || !!connectionError}/>}
+    {ride && !hasQueue && <>
       <div className="demo-ride-status" role="status">
         <span>{t(rider ? 'Passenger simulation' : 'Driver simulation')}</span>
-        <strong>{t(statusLabels[ride.status])}</strong>
+        <strong>{t(ride.waitingForEarlier && rider ? 'Accepted — driver finishing another ride' : statusLabels[ride.status])}</strong>
       </div>
       {ride.route && <div className="journey-endpoints">
         <div><span className="journey-stop start"><MapPin size={18}/></span><span><small>{t('Pickup')}</small><strong>{ride.route.pickup}</strong></span></div>
