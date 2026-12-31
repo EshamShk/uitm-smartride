@@ -283,3 +283,10 @@
 @media(max-width:700px){
   .header-mark{display:block;width:34px;height:34px;border-radius:9px}
 }
+
+.driver-job-queue,.driver-job-queue section,.driver-job-card{display:grid;gap:12px}
+.driver-job-queue{margin-top:18px;gap:20px}
+.driver-job-card{margin-bottom:8px}
+.driver-job-actions{display:flex;flex-wrap:wrap;gap:8px}
+.driver-job-actions>*{flex:1 1 150px}
+.driver-map-link{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center}
