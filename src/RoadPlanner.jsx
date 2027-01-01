@@ -102,8 +102,8 @@ export default function RoadPlanner({t,user,approved,profile,editing,campusOrder
   }
   if(!mapConfigured)return <section className="panel road-unconfigured"><Route size={34}/><h2>{t('Road routing is not configured.')}</h2><p>{t('Connect an approved map service key to search custom locations and calculate road distance. Campus presets are still available.')}</p><code>VITE_GEOAPIFY_KEY</code></section>;
   return <><div className="road-privacy">{mapKey
-    ? <>{t('Search public meeting points only. Your submitted search terms and route coordinates are sent to Geoapify. SmartRide does not use your live location.')} <a href="https://www.geoapify.com/privacy-policy/" target="_blank" rel="noopener noreferrer">{t('Map service privacy')}</a></>
-    : t('Search public meeting points only. Search terms go to Photon and route coordinates go to OSRM. SmartRide does not use your live location.')}</div><div className="planner-grid road-grid">
+    ? <>{t('Search public meeting points only. Your submitted search terms and route coordinates are sent to Geoapify. SiswaGo does not use your live location.')} <a href="https://www.geoapify.com/privacy-policy/" target="_blank" rel="noopener noreferrer">{t('Map service privacy')}</a></>
+    : t('Search public meeting points only. Search terms go to Photon and route coordinates go to OSRM. SiswaGo does not use your live location.')}</div><div className="planner-grid road-grid">
     <section className="panel planner road-panel">
       <h2>{t(editing?'Edit road journey':planAhead?'Plan an advance journey':'Plan a road journey')}</h2>
       {campusOrder&&<p className="notice" role="status">{t('Select matching public meeting points to order. The road fare estimate applies to this demo request.')}</p>}
