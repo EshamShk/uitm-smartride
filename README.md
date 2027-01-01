@@ -23,7 +23,9 @@ Apply `supabase/migrations/009_campus_presets.sql` after the base schema to enab
 
 ## Simple demo driver registration
 
-Signed-in students can open **Account → Driver registration (demo)** to save, edit or remove a sample display name, vehicle type and seat count in their current browser. This local profile does not submit an application, sync across devices or activate driver access. Paired demo access continues to use the existing project setup.
+Signed-in students can open **Account → Driver registration (demo)** and submit a display name, vehicle type and seat count. The sample is saved to their Supabase account and can be viewed or edited on another device after signing in. The app shows a pending demo status. Students can remove the sample.
+
+This uses account metadata for a self-reported demo profile. It does not provide an administrator review queue, approve applications or activate driver access. Do not collect identity documents or use the demo status to decide driver eligibility. Existing paired demo access remains separate.
 
 ## Ride bookings and driver onboarding
 
