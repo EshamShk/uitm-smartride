@@ -36,15 +36,15 @@ async function notificationWorker() {
 
 export async function notifyDriver() {
   if (alertPermission() !== 'granted') return;
-  const options = { body: 'Open SmartRide to review the incoming demo ride.', tag: 'smartride-demo-request' };
+  const options = { body: 'Open SiswaGo to review the incoming demo ride.', tag: 'siswago-demo-request' };
   if ('serviceWorker' in navigator) {
     try {
       const registration = await notificationWorker();
-      await registration.showNotification('SmartRide ride request', options);
+      await registration.showNotification('SiswaGo ride request', options);
       return;
     } catch {
       // Some browsers only support the Notification constructor.
     }
   }
-  new Notification('SmartRide ride request', options);
+  new Notification('SiswaGo ride request', options);
 }

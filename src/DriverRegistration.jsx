@@ -88,7 +88,7 @@ export default function DriverRegistration({ owner, t }) {
   return <section className="panel driver-registration">
     <div className="section-icon"><CarFront/></div>
     <h2>{t('Driver registration (demo)')}</h2>
-    <p>{t('Submit a sample driver profile to your SmartRide account. Registration does not activate driver access.')}</p>
+    <p>{t('Submit a sample driver profile to your SiswaGo account. Registration does not activate driver access.')}</p>
     {message && <p className="notice" role="status">{t(message)}</p>}
     {loading ? <p role="status">{t('Loading registration…')}</p> : loadFailed ? <>
       <p role="alert">{t('Could not load the demo registration.')}</p>
