@@ -21,6 +21,10 @@ Choose two different stops within the UiTM Shah Alam main campus. Both private a
 
 Apply `supabase/migrations/009_campus_presets.sql` after the base schema to enable saving new campus plans. Existing preset plans can still be viewed and edited. Confirm a campus trip appears in My plans after refreshing.
 
+## Simple demo driver registration
+
+Signed-in students can open **Account → Driver registration (demo)** to save, edit or remove a sample display name, vehicle type and seat count in their current browser. This local profile does not submit an application, sync across devices or activate driver access. Paired demo access continues to use the existing project setup.
+
 ## Ride bookings and driver onboarding
 
 Real ride booking and driver onboarding are unavailable. The app contains an isolated simulation for paired test accounts.
