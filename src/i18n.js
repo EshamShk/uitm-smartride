@@ -1,5 +1,16 @@
 // English is the default. Place names and personal information are never translated.
 export const ms = {
+  'Submit a sample driver profile to your SmartRide account. Registration does not activate driver access.':'Hantar profil pemandu contoh ke akaun SmartRide anda. Pendaftaran tidak mengaktifkan akses pemandu.',
+  'Loading registration…':'Memuatkan pendaftaran…',
+  'Could not load the demo registration.':'Pendaftaran demo tidak dapat dimuatkan.',
+  'Retry':'Cuba lagi',
+  'Submitting…':'Sedang menghantar…',
+  'Submit registration':'Hantar pendaftaran',
+  'Registration pending':'Pendaftaran menunggu semakan',
+  'Demo registration submitted. Status: pending.':'Pendaftaran demo dihantar. Status sedang menunggu.',
+  'Could not submit the demo registration. Please try again.':'Pendaftaran demo tidak dapat dihantar. Sila cuba lagi.',
+  'Demo registration removed.':'Pendaftaran demo dibuang.',
+  'Could not remove the demo registration. Please try again.':'Pendaftaran demo tidak dapat dibuang. Sila cuba lagi.',
   'Driver registration (demo)':'Pendaftaran pemandu (demo)',
   'Save a sample driver profile in this browser. This does not activate driver access or submit a real application.':'Simpan profil pemandu contoh dalam pelayar ini. Ini tidak mengaktifkan akses pemandu atau menghantar permohonan sebenar.',
   'Driver display name':'Nama paparan pemandu',
