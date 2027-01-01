@@ -1,4 +1,5 @@
 export const vehicleTypes = ['Sedan', 'Hatchback', 'MPV'];
+export const DRIVER_REGISTRATION_KEY = 'smartride_driver_registration';
 
 export function validateDriverRegistration(input) {
   const displayName = typeof input?.displayName === 'string' ? input.displayName.trim() : '';
@@ -10,27 +11,12 @@ export function validateDriverRegistration(input) {
   return { displayName, vehicleType: input.vehicleType, seats };
 }
 
-export function driverRegistrationKey(owner) {
-  return `smartride-demo-driver-registration:${owner}`;
+// This is a self-reported demo status and never enables driver access.
+export function registrationSubmission(input) {
+  const details = validateDriverRegistration(input);
+  return details ? { ...details, status: 'pending' } : null;
 }
 
-export function readDriverRegistration(storage, owner) {
-  if (!owner) return null;
-  try {
-    return validateDriverRegistration(JSON.parse(storage.getItem(driverRegistrationKey(owner)) || 'null'));
-  } catch {
-    return null;
-  }
-}
-
-export function saveDriverRegistration(storage, owner, input) {
-  const registration = validateDriverRegistration(input);
-  if (!owner || !registration) throw new Error('Invalid driver registration');
-  storage.setItem(driverRegistrationKey(owner), JSON.stringify(registration));
-  return registration;
-}
-
-export function removeDriverRegistration(storage, owner) {
-  if (!owner) throw new Error('Missing account');
-  storage.removeItem(driverRegistrationKey(owner));
+export function readDriverRegistration(user) {
+  return registrationSubmission(user?.user_metadata?.[DRIVER_REGISTRATION_KEY]);
 }
