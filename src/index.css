@@ -290,3 +290,7 @@
 .driver-job-actions{display:flex;flex-wrap:wrap;gap:8px}
 .driver-job-actions>*{flex:1 1 150px}
 .driver-map-link{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center}
+
+.driver-registration{max-width:510px;margin:24px auto;display:grid;gap:12px}
+.driver-registration .stack{margin-top:0}
+.driver-registration .details{margin:0}
