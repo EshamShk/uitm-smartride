@@ -8,6 +8,7 @@ import RoadPlanner, {RoadPlans} from './RoadPlanner.jsx';
 import DemoRidePanel from './DemoRidePanel.jsx';
 import AdvanceBooking from './AdvanceBooking.jsx';
 import SavedPlaces from './SavedPlaces.jsx';
+import DriverRegistration from './DriverRegistration.jsx';
 import { demoRide, demoRideError, rideDemoEnabled } from './rideDemo.js';
 import { getRideDemoRole, isRideDemoTab } from './rideDemoAccess.js';
 import { favoriteIds, toggleFavorite, fieldsFromPlan } from './planner.js';
@@ -328,7 +329,7 @@ export default function App(){
       </div>}
       {tab==='profile'&&<React.Fragment key={'account:'+(user?.id||'guest')}>
         <AccountPanel user={user} profile={profile} onProfile={data=>{if(currentUser.current===user?.id)setProfile(data)}} onRefresh={()=>refresh(v=>v+1)} recovery={recovery} onRecoveryComplete={()=>{setRecovery(false);setStatus('Password updated. Sign in again.')}} loading={loading||profileLoading}/>
-        {approvedUserId&&profile&&!profileLoading&&<SavedPlaces owner={approvedUserId} t={t}/>}
+        {approvedUserId&&profile&&!profileLoading&&<><DriverRegistration key={approvedUserId} owner={approvedUserId} t={t}/><SavedPlaces owner={approvedUserId} t={t}/></>}
       </React.Fragment>}
       {tab==='help'&&<><section className="panel help"><div className="section-icon"><ShieldCheck/></div><h1>{t('Help & safety')}</h1><h2>{t('Plan responsibly')}</h2><p>{t('SmartRide is a journey-planning pilot, not an on-demand transport service. Use established campus transportation services for actual trips.')}</p><h2>{t('Account privacy')}</h2><p>{t('Use your own email and matric number. Saved journeys belong to the account that created them. You can remove individual journey plans from My plans.')}</p><h2>{t('Need assistance?')}</h2><p>{t('Contact the project team through your university project channel. Do not send passwords or personal documents.')}</p><h2>{t('Emergency assistance')}</h2><p>{t('For urgent safety concerns, contact the relevant local emergency services or campus security directly.')}</p></section></>}
       <footer>{t('SmartRide · Campus mobility project')} <span>{t('Journey-planning pilot')}</span></footer></div>
